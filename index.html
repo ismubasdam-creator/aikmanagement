@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0B4F3A"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>Tim Kerja AIK – SD Muhammadiyah Al Mujahidin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
@@ -51,6 +51,15 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:.45rem;b
 .item{border-bottom:1px solid var(--line);padding:.7rem 0}.item:last-child{border:0}
 ol{padding-left:1.2rem;margin:.3rem 0}.muted{color:var(--mut);font-size:.85rem}
 dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::backdrop{background:#0009}.chk label{display:inline-block;margin:.2rem .7rem .2rem 0;font-size:.85rem}.chk input{width:auto}
+.calh{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem}.calh h3{margin:0;flex:1;text-align:center}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.calw{font-size:.72rem;font-weight:800;text-align:center;color:var(--g);padding:2px}
+.cal{background:#fff;min-height:84px;padding:3px;border-radius:4px;font-size:.72rem;overflow:hidden;border:1px solid var(--line)}.cal.busy{outline:2px solid var(--gold)}.cal.kosong{background:transparent;border:0}
+.chip{display:block;color:#fff;border-radius:3px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.64rem}.chip.jd{background:#6c7a73}
+#pap{position:fixed;inset:0;z-index:50;background:var(--g);color:#fff;display:flex;flex-direction:column}
+#pap::before{content:"";position:absolute;inset:0;background:var(--pa);opacity:.12;pointer-events:none}
+.ps{flex:1;overflow:auto;padding:2rem 6vw;position:relative}.ps h1{font-size:clamp(2rem,6vw,3.6rem)}.ps h2{font-size:clamp(1.5rem,4vw,2.4rem);color:#E8C766}.ps .m2{opacity:.85}
+#pap table{color:#fff}#pap th{background:#ffffff26}#pap td,#pap th{border-color:#ffffff40;font-size:clamp(.85rem,1.7vw,1.15rem)}
+.pn{position:relative;display:flex;gap:.6rem;align-items:center;justify-content:center;padding:.6rem}.pn button{background:#ffffff26;color:#fff;border:0;border-radius:8px;padding:.45rem 1rem;font-size:1.1rem;cursor:pointer}
 [hidden]{display:none!important}footer{text-align:center;color:var(--mut);font-size:.8rem;padding:1rem}
 </style></head><body>
 <div id="app">
@@ -60,7 +69,8 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 <footer>Tim Kerja AIK · SD Muhammadiyah Al Mujahidin</footer>
 </div>
 
-<dialog id="dMe"><h2>Siapa Anda?</h2><p class="muted">Tanpa email dan tanpa kata sandi. Isi nama, pilih bidang, lalu mulai.</p>
+<div id="pap" hidden></div>
+<dialog id="dMe"><h2>Siapa Anda?</h2><p class="muted">Tanpa email dan kata sandi. Isi nama, pilih bidang, lalu mulai. Khusus peran <b>Ketua</b> dan <b>Sekretaris</b> memakai PIN.</p>
 <label class="f">Nama</label><input id="rNama"><label class="f">Bidang / jabatan</label><select id="rBidang"></select>
 <div class="row" style="margin-top:1rem"><button class="b" onclick="simpanMe()">Mulai</button></div></dialog>
 
@@ -75,9 +85,17 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 <label class="f">Anggaran (Rp), boleh dikosongkan dulu</label><input type="number" id="pAng" placeholder="Kosongkan jika belum ada anggaran">
 <label class="f">Indikator keberhasilan</label><textarea id="pInd" placeholder="Contoh: 90% murid mengikuti seluruh kegiatan"></textarea>
 <label class="f">Libatkan bidang lain</label><div class="chk" id="pKolab"></div>
+<details style="margin-top:.8rem"><summary style="cursor:pointer;font-weight:600">Realisasi &amp; dokumentasi (diisi setelah kegiatan)</summary>
+<label class="f">Status pelaksanaan</label><select id="pPel"><option>Belum dimulai</option><option>Berjalan</option><option>Terlaksana</option><option>Ditunda</option></select>
+<label class="f">Realisasi anggaran (Rp)</label><input type="number" id="pReal"><label class="f">Tautan dokumentasi (Google Drive / foto)</label><input id="pDok" placeholder="https://...">
+<label class="f">Catatan evaluasi</label><textarea id="pEv"></textarea></details>
 <div id="pKet" hidden class="card warn" style="margin-top:1rem"><label class="f">Status validasi (Ketua)</label><select id="pStat"></select><label class="f">Catatan Ketua untuk PJ</label><textarea id="pCat" placeholder="Hal yang perlu diperbaiki atau ditambahkan"></textarea></div>
-<div class="row" style="margin-top:1rem"><button class="b" onclick="simpanProg()">Simpan</button><button class="b o" onclick="$('dProg').close()">Batal</button></div></form></dialog>
+<div class="row" style="margin-top:1rem"><button class="b" onclick="simpanProg('Diajukan')">Simpan &amp; ajukan</button><button class="b o" onclick="simpanProg('Draf')">Simpan sebagai draf</button><button class="b o" onclick="$('dProg').close()">Batal</button></div></form></dialog>
 
+<dialog id="dRap"><h2>Catat Rapat</h2><form onsubmit="return false">
+<label class="f">Tanggal</label><input type="date" id="nT"><label class="f">Judul rapat</label><input id="nJ" placeholder="Contoh: Rapat koordinasi program AIK"><label class="f">Yang hadir</label><input id="nH">
+<label class="f">Ringkasan hasil rapat</label><textarea id="nR"></textarea><label class="f">Tindak lanjut (satu baris satu tugas)</label><textarea id="nTL" placeholder="Nama PJ | Tugas | 2027-03-01"></textarea>
+<div class="row" style="margin-top:1rem"><button class="b" onclick="simpanRap()">Simpan</button><button class="b o" onclick="$('dRap').close()">Batal</button></div></form></dialog>
 <dialog id="dMsk"><h2>Masukan untuk Program</h2><form onsubmit="return false">
 <label class="f">Nama (boleh dikosongkan)</label><input id="mN"><label class="f">Asal</label><select id="mA"><option>Guru/Karyawan</option><option>Wali murid</option><option>Murid</option><option>Warga/Masyarakat</option><option>Lainnya</option></select>
 <label class="f">Masukan tentang</label><select id="mT"></select><label class="f">Isi masukan atau usulan</label><textarea id="mI"></textarea>
@@ -101,14 +119,14 @@ const CFG={apiKey:"AIzaSyD2mfNOglNuoAkea-KuQvoBRP0yJ-NabHo",authDomain:"aikmanag
 const BIDANG=["Sekretaris","Bendahara","Bidang Dakwah, Hari Besar Islam & Syiar","Bidang Kurikulum, Pembelajaran & Asesmen ISMUBA","Bidang Kaderisasi & Ortom","Bidang Pembinaan Ibadah & Tahfidz","Bidang Boarding & Madin"];
 const JAB=["Ketua"].concat(BIDANG),C=["#0B4F3A","#1B6E8C","#8A3B2E","#B8861B","#5B3F8C","#2E7D6B","#3D5A80","#6B7A1F"];
 const col=b=>C[Math.max(0,JAB.indexOf(b))%C.length],SH=b=>b.replace(/^Bidang /,"");
-const STATP=["Diajukan","Perlu revisi","Divalidasi"],STAT=["Usulan","Dibahas","Disetujui","Ditolak"];
+const STATP=["Draf","Diajukan","Perlu revisi","Divalidasi"],STAT=["Usulan","Dibahas","Disetujui","Ditolak"];
 firebase.initializeApp(CFG);const db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rp=n=>"Rp "+(+n||0).toLocaleString("id-ID");
 const fd=d=>d?new Date(d).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"-";
 const opt=a=>a.map(b=>`<option>${esc(b)}</option>`).join("");
-let prof=null,tabNow="beranda",lap="",dv="",fBid="",fSt="",S={},D={programs:[],ideas:[],jadwal:[],struktur:[],masukan:[]};
+let prof=null,tabNow="beranda",lap="",dv="",fBid="",fSt="",S={},D={programs:[],ideas:[],jadwal:[],struktur:[],masukan:[],notulen:[],pengumuman:[]};
 const isK=()=>prof&&prof.bidang==="Ketua",canS=()=>prof&&(prof.bidang==="Ketua"||prof.bidang==="Sekretaris");
 const LP=()=>D.programs.filter(p=>!lap||p.status===lap);
 const err=e=>alert("Gagal: "+e.message);
@@ -122,21 +140,35 @@ $("rBidang").innerHTML=opt(["Ketua"].concat(BIDANG,["Guru / Tamu"]));$("pBidang"
 $("pKolab").innerHTML=BIDANG.map(b=>`<label><input type="checkbox" value="${esc(b)}"> ${esc(SH(b))}</label>`).join("");
 
 /* ---- Data & navigasi ---- */
-const PG=[["beranda","Beranda"],["divisi","Divisi"],["program","Program"],["masukan","Masukan"],["ide","Ide"],["jadwal","Jadwal"],["laporan","Laporan"]];
+const PG=[["beranda","Beranda"],["divisi","Divisi"],["program","Program"],["kalender","Kalender"],["masukan","Masukan"],["ide","Ide"],["jadwal","Jadwal"],["rapat","Rapat"],["laporan","Laporan"]];
 $("menu").innerHTML=PG.map(([k,v])=>`<button data-t="${k}" onclick="tab('${k}')">${v}</button>`).join("");
 Object.keys(D).forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({id:d.id,...d.data()}));
-  if(c==="jadwal")D[c].sort((a,b)=>a.tgl>b.tgl?1:-1);if(c==="masukan")D[c].sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(c==="jadwal")D[c].sort((a,b)=>a.tgl>b.tgl?1:-1);if(c==="masukan")D[c].sort((a,b)=>(b.ts||0)-(a.ts||0));if(c==="notulen")D[c].sort((a,b)=>a.tgl<b.tgl?1:-1);
   if(c==="struktur"){S={};D[c].forEach(x=>S[x.jab]=x.nama)}draw()},err));
-function tab(t){tabNow=t;scrollTo(0,0);draw()}
+function tab(t){tabNow=t;if(t==="divisi")localStorage.setItem("aikRead","1");scrollTo(0,0);draw()}
 function draw(){
   document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("on",b.dataset.t===tabNow));
   $("hero").hidden=tabNow!=="beranda";
-  $("v").innerHTML=({beranda:rBeranda,divisi:rDivisi,program:rProgram,masukan:rMasukan,ide:rIde,jadwal:rJadwal,laporan:rLaporan})[tabNow]()}
+  $("v").innerHTML=({beranda:rBeranda,divisi:rDivisi,program:rProgram,kalender:rKalender,masukan:rMasukan,ide:rIde,jadwal:rJadwal,rapat:rRapat,laporan:rLaporan})[tabNow]()}
 
 /* ---- Identitas ---- */
 function gantiMe(){$("rNama").value=prof&&prof.nama!=="Tamu"?prof.nama:"";$("rBidang").value=prof?prof.bidang:"Ketua";$("dMe").showModal()}
-function simpanMe(){const n=$("rNama").value.trim();if(!n)return alert("Isi nama dulu.");
-  prof={nama:n,bidang:$("rBidang").value};localStorage.setItem("aikMe",JSON.stringify(prof));$("dMe").close();pasang();tab(isK()?"beranda":"divisi")}
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("aik2027:"+t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function cekPin(r){
+  try{const ref=db.collection("pengaturan").doc("pin"),h=((await ref.get()).data()||{})[r];
+    if(!h){const a=prompt("Peran "+r+" belum punya PIN.\nBuat PIN 4-20 huruf/angka:");if(!a)return false;
+      if(!/^[A-Za-z0-9]{4,20}$/.test(a)){alert("PIN harus 4-20 huruf atau angka (tanpa spasi).");return false}
+      if(prompt("Ketik ulang PIN:")!==a){alert("PIN tidak sama.");return false}
+      await ref.set({[r]:await sha(a)},{merge:true});alert("PIN dibuat. Ingat baik-baik.");return true}
+    const a=prompt("Masukkan PIN "+r+":");if(a===null)return false;
+    if(await sha(a)===h)return true;alert("PIN salah.");return false}catch(e){err(e);return false}}
+async function gantiPin(){if(!canS())return;const r=prof.bidang,ref=db.collection("pengaturan").doc("pin"),h=((await ref.get()).data()||{})[r];
+  const o=prompt("PIN lama:");if(o===null)return;if(await sha(o)!==h)return alert("PIN lama salah.");
+  const a=prompt("PIN baru (4-20 huruf/angka):");if(!/^[A-Za-z0-9]{4,20}$/.test(a||""))return alert("PIN harus 4-20 huruf atau angka (tanpa spasi).");
+  await ref.set({[r]:await sha(a)},{merge:true});alert("PIN berhasil diganti.")}
+async function simpanMe(){const n=$("rNama").value.trim();if(!n)return alert("Isi nama dulu.");const b=$("rBidang").value;
+  if((b==="Ketua"||b==="Sekretaris")&&!(await cekPin(b)))return;
+  prof={nama:n,bidang:b};localStorage.setItem("aikMe",JSON.stringify(prof));$("dMe").close();pasang();tab("beranda")}
 function pasang(){$("who").textContent=prof.nama+" · "+SH(prof.bidang);draw()}
 
 /* ---- Isi dokumen ---- */
@@ -157,7 +189,7 @@ function node(j){const n=S[j];return `<div class="node" style="--c:${col(j)}"><b
 function isiNama(j){const n=prompt("Nama untuk "+SH(j)+":",S[j]||"");if(n===null)return;db.collection("struktur").doc("j"+JAB.indexOf(j)).set({jab:j,nama:n.trim()}).catch(err)}
 function rBeranda(){
   const P=D.programs,v=P.filter(p=>p.status==="Divalidasi").length,hari=new Date().toISOString().slice(0,10);
-  return `<div class="tiles">${tl("divisi",JAB.length,"Divisi &amp; Tugas","Panduan tiap bidang",C[0],1)}${tl("program",P.length,"Program","semua program",C[1])}${tl("masukan",D.masukan.length,"Masukan","dari warga sekolah",C[2])}${tl("ide",D.ideas.length,"Ide &amp; Gagasan","dari tiap bidang",C[3])}${tl("jadwal",D.jadwal.filter(j=>j.tgl>=hari).length,"Jadwal Ibadah","imam, adzan, kultum",C[4])}${tl("laporan",v+"/"+P.length,"Laporan","validasi &amp; unduh",C[5],1)}</div>
+  return `<div class="tiles">${tl("divisi",JAB.length,"Divisi &amp; Tugas","Panduan tiap bidang",C[0],1)}${tl("program",P.length,"Program","semua program",C[1])}${tl("masukan",D.masukan.length,"Masukan","dari warga sekolah",C[2])}${tl("ide",D.ideas.length,"Ide &amp; Gagasan","dari tiap bidang",C[3])}${tl("jadwal",D.jadwal.filter(j=>j.tgl>=hari).length,"Jadwal Ibadah","imam, adzan, kultum",C[4])}${tl("laporan",v+"/"+P.length,"Laporan","validasi &amp; unduh",C[5],1)}</div>${peng()}${mulai()}${pasangCard()}
   <div class="sec"><h2>Definisi &amp; Tujuan</h2></div>
   <div class="card"><p style="margin-top:0">Tim kerja <b>Al-Islam dan Kemuhammadiyahan (AIK)</b> adalah kelompok atau unit pelaksana di Amal Usaha Muhammadiyah (AUM) di SD Muhammadiyah Al Mujahidin yang bertugas membina, mengelola, dan menginternalisasikan nilai-nilai Islam serta ideologi Muhammadiyah kepada civitas akademika, murid, guru, dan tenaga kependidikan.</p>
   <b>Tujuan tim:</b><ol><li>Membina nilai-nilai Islam di lingkungan sekolah.</li><li>Mengelola kegiatan keislaman dan kemuhammadiyahan secara terencana.</li><li>Menginternalisasikan ideologi Muhammadiyah kepada murid, guru, dan tenaga kependidikan.</li></ol></div>
@@ -169,10 +201,10 @@ function rBeranda(){
 
 /* ---- Divisi ---- */
 function cardProg(p){const M=D.masukan.filter(m=>m.programId===p.id),st=p.status||"Diajukan";
-  return `<div class="card" style="border-left:5px solid ${col(p.bidang)}"><div class="row"><h3 class="grow">${esc(p.nama)}</h3>${isK()?`<button class="b sm" onclick="setStat('${p.id}','Divalidasi')">Validasi</button>`:""}<button class="b o sm" onclick="bukaProg('${p.id}')">Ubah</button><button class="b r sm" onclick="hapus('programs','${p.id}')">Hapus</button></div>
-  <span class="tag">${esc(SH(p.bidang))}</span><span class="tag ${st==="Divalidasi"?"ok":st==="Perlu revisi"?"bad":"warn"}">${st}</span>${(p.kolab||[]).map(k=>`<span class="tag gold">+ ${esc(SH(k))}</span>`).join("")}
+  return `<div class="card" style="border-left:5px solid ${col(p.bidang)}"><div class="row"><h3 class="grow">${esc(p.nama)}</h3>${isK()?`<button class="b sm" onclick="setStat('${p.id}','Divalidasi')">Validasi</button>`:""}<button class="b o sm" onclick="salin('${p.id}')">Salin</button><button class="b o sm" onclick="bukaProg('${p.id}')">Ubah</button><button class="b r sm" onclick="hapus('programs','${p.id}')">Hapus</button></div>
+  <span class="tag">${esc(SH(p.bidang))}</span><span class="tag ${st==="Divalidasi"?"ok":st==="Perlu revisi"?"bad":st==="Draf"?"":"warn"}">${st}</span>${p.pelaksanaan&&p.pelaksanaan!=="Belum dimulai"?`<span class="tag ${p.pelaksanaan==="Terlaksana"?"ok":""}">${esc(p.pelaksanaan)}</span>`:""}${(p.kolab||[]).map(k=>`<span class="tag gold">+ ${esc(SH(k))}</span>`).join("")}
   ${p.uraian?`<p style="margin:.5rem 0 0">${esc(p.uraian)}</p>`:""}
-  <dl class="dl"><dt>Tujuan</dt><dd>${esc(p.tujuan)||"-"}</dd><dt>Sasaran</dt><dd>${esc(p.sasaran)||"-"}</dd><dt>Waktu</dt><dd>${fd(p.mulai)} – ${fd(p.selesai)}</dd><dt>Anggaran</dt><dd>${p.anggaran?rp(p.anggaran):"Belum dianggarkan"}</dd><dt>Indikator</dt><dd>${esc(p.indikator)||"-"}</dd><dt>Penanggung jawab</dt><dd>${esc(p.pj)||"-"}</dd></dl>
+  <dl class="dl"><dt>Tujuan</dt><dd>${esc(p.tujuan)||"-"}</dd><dt>Sasaran</dt><dd>${esc(p.sasaran)||"-"}</dd><dt>Waktu</dt><dd>${fd(p.mulai)} – ${fd(p.selesai)}</dd><dt>Anggaran</dt><dd>${p.anggaran?rp(p.anggaran):"Belum dianggarkan"}</dd><dt>Indikator</dt><dd>${esc(p.indikator)||"-"}</dd><dt>Penanggung jawab</dt><dd>${esc(p.pj)||"-"}</dd>${p.realDana?`<dt>Realisasi</dt><dd>${rp(p.realDana)}</dd>`:""}${/^https?:\/\//.test(p.dokLink||"")?`<dt>Dokumentasi</dt><dd><a href="${esc(p.dokLink)}" target="_blank" rel="noopener">Buka tautan</a></dd>`:""}${p.evaluasi?`<dt>Evaluasi</dt><dd>${esc(p.evaluasi)}</dd>`:""}</dl>${p.diubah?`<div class="muted">Terakhir diubah oleh ${esc(p.diubah.oleh)} · ${fd(p.diubah.tgl)}</div>`:""}
   ${p.catatanK?`<p class="warn" style="padding:.5rem .7rem;border-radius:8px;margin:.4rem 0"><b>Catatan Ketua:</b> ${esc(p.catatanK)}</p>`:""}
   <div class="muted"><b>Masukan (${M.length})</b>${M.map(m=>`<div>• ${esc(m.teks)} <i>— ${esc(m.nama||"Anonim")}, ${esc(m.asal||"")}</i></div>`).join("")}<button class="b o sm" style="margin-top:.3rem" onclick="bukaMsk('${p.id}')">+ Beri masukan</button></div></div>`}
 function rDivisi(){
@@ -197,13 +229,13 @@ function rProgram(){
 function bukaProg(id,pre){
   const p=D.programs.find(x=>x.id===id)||pre||{};$("pId").value=id||"";
   $("pBidang").value=p.bidang||(BIDANG.includes(prof.bidang)?prof.bidang:BIDANG[0]);$("pBidang").disabled=!isK();
-  [["pNama","nama"],["pUr","uraian"],["pTujuan","tujuan"],["pSasaran","sasaran"],["pPJ","pj"],["pMulai","mulai"],["pSelesai","selesai"],["pAng","anggaran"],["pInd","indikator"]].forEach(([e,k])=>$(e).value=p[k]||"");
+  [["pNama","nama"],["pUr","uraian"],["pTujuan","tujuan"],["pSasaran","sasaran"],["pPJ","pj"],["pMulai","mulai"],["pSelesai","selesai"],["pAng","anggaran"],["pInd","indikator"],["pReal","realDana"],["pDok","dokLink"],["pEv","evaluasi"]].forEach(([e,k])=>$(e).value=p[k]||"");
   $("pKolab").querySelectorAll("input").forEach(c=>c.checked=(p.kolab||[]).includes(c.value));
-  $("pKet").hidden=!isK();$("pStat").value=p.status||"Diajukan";$("pCat").value=p.catatanK||"";$("dProg").showModal()}
-function simpanProg(){
+  $("pPel").value=p.pelaksanaan||"Belum dimulai";$("pKet").hidden=!isK();$("pStat").value=p.status||"Diajukan";$("pCat").value=p.catatanK||"";$("dProg").showModal()}
+function simpanProg(st){
   if(!$("pNama").value.trim())return alert("Nama program wajib diisi.");
   const id=$("pId").value,old=D.programs.find(x=>x.id===id),
-  d={nama:$("pNama").value.trim(),bidang:$("pBidang").value,uraian:$("pUr").value,tujuan:$("pTujuan").value,sasaran:$("pSasaran").value,pj:$("pPJ").value,mulai:$("pMulai").value,selesai:$("pSelesai").value,anggaran:+$("pAng").value||0,indikator:$("pInd").value,status:isK()?$("pStat").value:"Diajukan",catatanK:isK()?$("pCat").value:(old&&old.catatanK)||"",kolab:[...$("pKolab").querySelectorAll("input:checked")].map(c=>c.value),uid:old?old.uid:prof.nama};
+  d={nama:$("pNama").value.trim(),bidang:$("pBidang").value,uraian:$("pUr").value,tujuan:$("pTujuan").value,sasaran:$("pSasaran").value,pj:$("pPJ").value,mulai:$("pMulai").value,selesai:$("pSelesai").value,anggaran:+$("pAng").value||0,indikator:$("pInd").value,status:isK()?$("pStat").value:(st||"Diajukan"),pelaksanaan:$("pPel").value,realDana:+$("pReal").value||0,dokLink:$("pDok").value.trim(),evaluasi:$("pEv").value,diubah:{oleh:prof.nama,tgl:new Date().toISOString().slice(0,10)},catatanK:isK()?$("pCat").value:(old&&old.catatanK)||"",kolab:[...$("pKolab").querySelectorAll("input:checked")].map(c=>c.value),uid:old?old.uid:prof.nama};
   (id?db.collection("programs").doc(id).update(d):db.collection("programs").add(d)).then(()=>$("dProg").close()).catch(err)}
 function setStat(id,st){db.collection("programs").doc(id).update({status:st}).catch(err)}
 function hapus(c,id){if(confirm("Hapus data ini?"))db.collection(c).doc(id).delete().catch(err)}
@@ -227,8 +259,8 @@ function rLaporan(){
   P.forEach((a,i)=>P.slice(i+1).forEach(b=>overlap(a,b)&&clash.push([a,b])));
   return `<div class="sec"><h2>Laporan &amp; Validasi</h2></div>
   <div class="stats"><div><b>${P.length}</b>Program</div><div><b>${P.filter(p=>p.status==="Divalidasi").length}/${P.length}</b>Divalidasi</div><div><b>${rp(tot)}</b>Total anggaran</div><div><b>${BIDANG.filter(b=>P.some(p=>p.bidang===b)).length}/${BIDANG.length}</b>Bidang sudah mengisi</div></div>
-  <div class="card"><h3>Perlu divalidasi (${Q.length})</h3>${Q.map(p=>`<div class="item"><b>${esc(p.nama)}</b> <span class="tag">${esc(SH(p.bidang))}</span>${isK()?`<div class="row" style="margin-top:.3rem"><button class="b sm" onclick="setStat('${p.id}','Divalidasi')">Validasi</button><button class="b o sm" onclick="bukaProg('${p.id}')">Periksa &amp; ubah</button></div>`:""}</div>`).join("")||'<p class="muted">Semua program sudah diperiksa.</p>'}</div>
-  <div class="card"><h3>Unduh untuk Kepala Sekolah &amp; rapat</h3><p style="margin:0 0 .6rem"><label>Isi laporan: <select style="width:auto" onchange="lap=this.value"><option value="">Semua program</option><option value="Divalidasi" ${lap?"selected":""}>Hanya yang sudah divalidasi</option></select></label></p><div class="row"><button class="b" onclick="pdf()">PDF</button><button class="b" onclick="ppt()">PowerPoint</button><button class="b" onclick="xlsRekap()">Excel rekap</button></div></div>
+  ${grafik()}<div class="card"><h3>Koordinasi</h3><div class="row"><button class="b" onclick="ingatkan()">Ingatkan lewat WhatsApp</button><button class="b gold" onclick="paparan()">Mode Paparan Rapat</button>${canS()?'<button class="b o" onclick="gantiPin()">Ubah PIN saya</button>':""}</div><p class="muted" style="margin:.6rem 0 0">Pengingat otomatis menyebut bidang yang belum mengisi dan program yang perlu revisi.</p></div><div class="card"><h3>Perlu divalidasi (${Q.length})</h3>${Q.map(p=>`<div class="item"><b>${esc(p.nama)}</b> <span class="tag">${esc(SH(p.bidang))}</span>${isK()?`<div class="row" style="margin-top:.3rem"><button class="b sm" onclick="setStat('${p.id}','Divalidasi')">Validasi</button><button class="b o sm" onclick="bukaProg('${p.id}')">Periksa &amp; ubah</button></div>`:""}</div>`).join("")||'<p class="muted">Semua program sudah diperiksa.</p>'}</div>
+  <div class="card"><h3>Unduh untuk Kepala Sekolah &amp; rapat</h3><p style="margin:0 0 .6rem"><label>Isi laporan: <select style="width:auto" onchange="lap=this.value"><option value="">Semua program</option><option value="Divalidasi" ${lap?"selected":""}>Hanya yang sudah divalidasi</option></select></label></p><div class="row"><button class="b" onclick="pdf()">PDF</button><button class="b" onclick="ppt()">PowerPoint</button><button class="b" onclick="xlsRekap()">Excel rekap</button><button class="b o" onclick="cadangan()">Cadangan semua data</button></div></div>
   <div class="card"><h3>Status per bidang</h3><table><tr><th>Bidang</th><th>Program</th><th>Anggaran</th></tr>${BIDANG.map(b=>{const L=P.filter(p=>p.bidang===b),t=L.reduce((s,p)=>s+(+p.anggaran||0),0);return `<tr><td>${esc(b)}</td><td>${L.length||'<span class="tag warn">belum mengisi</span>'}</td><td>${t?rp(t):"-"}</td></tr>`}).join("")}</table></div>
   <div class="card"><h3>Jadwal yang bersinggungan antar bidang</h3>${clash.length?clash.slice(0,15).map(([a,b])=>`<div class="item"><b>${esc(a.nama)}</b> <span class="tag">${esc(SH(a.bidang))}</span> × <b>${esc(b.nama)}</b> <span class="tag">${esc(SH(b.bidang))}</span><br><span class="muted">${fd(a.mulai)} dan ${fd(b.mulai)}. Pertimbangkan digabung atau digeser.</span></div>`).join(""):'<p class="muted">Belum ada yang bersinggungan.</p>'}</div>`}
 
@@ -279,8 +311,83 @@ function bagiJad(){const hari=new Date().toISOString().slice(0,10);
   const t="*Jadwal Imam, Adzan & Kultum*\nSD Muhammadiyah Al Mujahidin\n\n"+D.jadwal.filter(j=>j.tgl>=hari).slice(0,10).map(j=>`${fd(j.tgl)}\nImam: ${j.imam||"-"}\nAdzan: ${j.adzan||"-"}\nKultum: ${j.kultum||"-"}`).join("\n\n");
   window.open("https://wa.me/?text="+encodeURIComponent(t))}
 
+
+/* ---- Fitur tambahan ---- */
+function salin(id){const p=D.programs.find(x=>x.id===id);if(!p)return;const{id:_i,...r}=p;
+  bukaProg("",{...r,nama:p.nama+" (salinan)",status:"Draf",catatanK:"",pelaksanaan:"Belum dimulai",realDana:"",dokLink:"",evaluasi:""})}
+function peng(){const a=D.pengumuman.find(x=>x.id==="utama");
+  if(!a||!a.teks)return canS()?'<div class="card"><button class="b o sm" onclick="isiPeng()">+ Buat pengumuman</button></div>':"";
+  return `<div class="card" style="background:#FFF8DC;border-left:5px solid var(--gold)"><b>Pengumuman</b><p style="margin:.3rem 0;white-space:pre-wrap">${esc(a.teks)}</p><span class="muted">${esc(a.oleh||"")} · ${fd(a.tgl)}</span>${canS()?' <button class="b o sm" onclick="isiPeng()">Ubah</button>':""}</div>`}
+function isiPeng(){const a=D.pengumuman.find(x=>x.id==="utama"),t=prompt("Tulis pengumuman (kosongkan untuk menghapus):",a?a.teks:"");if(t===null)return;
+  (t.trim()?db.collection("pengumuman").doc("utama").set({teks:t.trim(),oleh:prof.nama,tgl:new Date().toISOString().slice(0,10)}):db.collection("pengumuman").doc("utama").delete()).catch(err)}
+function mulai(){
+  if(!prof||prof.bidang==="Guru / Tamu"||isK()||localStorage.getItem("aikMulai")==="x")return"";
+  const ok=[true,localStorage.getItem("aikRead")==="1",D.programs.some(p=>p.uid===prof.nama)];if(ok.every(Boolean))return"";
+  const st=["Isi nama dan bidang","Baca tugas bidang Anda di menu <b>Divisi</b>","Buat program pertama (anggaran boleh kosong)"];
+  return `<div class="card" style="border-left:5px solid var(--gold)"><h3>Mulai di sini</h3><ol style="list-style:none;padding:0;margin:.4rem 0">${st.map((t,i)=>`<li>${ok[i]?"✓":"○"} ${t}</li>`).join("")}</ol><button class="b sm" onclick="tab('divisi')">Buka Divisi</button> <button class="b o sm" onclick="localStorage.setItem('aikMulai','x');draw()">Sembunyikan</button></div>`}
+let dip=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;draw()});
+function pasangCard(){if(matchMedia("(display-mode: standalone)").matches||localStorage.getItem("aikPwa")==="x")return"";
+  return `<div class="card"><h3>Pasang di layar HP</h3><p class="muted" style="margin:.2rem 0 .6rem">Buka seperti aplikasi biasa, tanpa mengetik alamat.${dip?"":" Android: menu ⋮ di Chrome, lalu <b>Tambahkan ke layar utama</b>. iPhone: tombol Bagikan, lalu <b>Tambah ke Layar Utama</b>."}</p>${dip?'<button class="b sm" onclick="dip.prompt()">Pasang sekarang</button> ':""}<button class="b o sm" onclick="localStorage.setItem(\'aikPwa\',\'x\');draw()">Sembunyikan</button></div>`}
+
+/* kalender */
+let cm=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+function gm(d){cm=new Date(cm.getFullYear(),cm.getMonth()+d,1);draw()}
+function rKalender(){
+  const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),cells=[];
+  for(let i=0;i<first;i++)cells.push('<div class="cal kosong"></div>');
+  for(let d=1;d<=n;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,
+    ps=D.programs.filter(p=>p.mulai&&p.mulai<=iso&&iso<=(p.selesai||p.mulai)),js=D.jadwal.filter(j=>j.tgl===iso),bd=new Set(ps.map(p=>p.bidang)).size;
+    cells.push(`<div class="cal ${bd>1?"busy":""}"><b>${d}</b>${ps.slice(0,3).map(p=>`<span class="chip" style="background:${col(p.bidang)}" title="${esc(p.nama)}">${esc(p.nama)}</span>`).join("")}${ps.length>3?`<span class="muted">+${ps.length-3} lagi</span>`:""}${js.map(j=>`<span class="chip jd">Imam: ${esc(j.imam||"-")}</span>`).join("")}</div>`)}
+  return `<div class="sec"><h2>Kalender Program</h2></div><div class="card"><div class="calh"><button class="b o sm" onclick="gm(-1)">‹</button><h3>${cm.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}</h3><button class="b o sm" onclick="gm(1)">›</button></div>
+  <div class="calg">${["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(x=>`<div class="calw">${x}</div>`).join("")}${cells.join("")}</div>
+  <p class="muted" style="margin:.7rem 0 0">Kotak berbingkai emas = ada program dari lebih dari satu bidang pada hari yang sama. Warna mengikuti warna bidang.</p></div>`}
+
+/* notulensi */
+function rRapat(){
+  return `<div class="sec"><h2>Notulensi Rapat</h2></div><div class="card"><div class="row">${canS()?'<button class="b" onclick="bukaRap()">+ Catat rapat</button>':'<span class="muted">Notulensi dicatat oleh Ketua atau Sekretaris.</span>'}</div></div>
+  ${D.notulen.map(n=>`<div class="card"><div class="row"><h3 class="grow">${esc(n.judul)}</h3><span class="muted">${fd(n.tgl)}</span>${canS()?`<button class="b r sm" onclick="hapus('notulen','${n.id}')">Hapus</button>`:""}</div>${n.hadir?`<p class="muted" style="margin:.2rem 0">Hadir: ${esc(n.hadir)}</p>`:""}<p style="white-space:pre-wrap">${esc(n.ringkasan)}</p>
+  ${(n.tl||[]).length?`<b>Tindak lanjut</b>${n.tl.map((t,i)=>`<div class="item"><label><input type="checkbox" style="width:auto" ${t.selesai?"checked":""} ${canS()?"":"disabled"} onchange="tlTog('${n.id}',${i},this.checked)"> <span style="${t.selesai?"text-decoration:line-through;opacity:.6":""}">${esc(t.tugas)}</span></label><div class="muted">${esc(t.siapa||"-")} · tenggat ${fd(t.tenggat)}</div></div>`).join("")}`:""}</div>`).join("")||'<p class="muted">Belum ada notulensi.</p>'}`}
+function bukaRap(){["nT","nJ","nH","nR","nTL"].forEach(i=>$(i).value="");$("dRap").showModal()}
+function simpanRap(){if(!$("nJ").value.trim())return alert("Judul wajib diisi.");
+  const tl=$("nTL").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const a=l.split("|").map(x=>x.trim());return a.length>1?{siapa:a[0],tugas:a[1],tenggat:a[2]||"",selesai:false}:{siapa:"",tugas:a[0],tenggat:"",selesai:false}});
+  db.collection("notulen").add({tgl:$("nT").value||new Date().toISOString().slice(0,10),judul:$("nJ").value.trim(),hadir:$("nH").value,ringkasan:$("nR").value,tl,oleh:prof.nama}).then(()=>$("dRap").close()).catch(err)}
+function tlTog(id,i,v){const n=D.notulen.find(x=>x.id===id);if(!n)return;db.collection("notulen").doc(id).update({tl:n.tl.map((t,k)=>k===i?{...t,selesai:v}:t)}).catch(err)}
+
+/* grafik */
+const bar=(lb,v,mx,c,txt)=>`<div style="display:grid;grid-template-columns:140px 1fr 80px;gap:.5rem;align-items:center;margin:.25rem 0;font-size:.82rem"><span>${esc(lb)}</span><div style="background:#E3ECE6;border-radius:6px;height:14px"><div style="width:${mx?Math.round(v/mx*100):0}%;background:${c};height:100%;border-radius:6px"></div></div><b>${txt}</b></div>`;
+function grafik(){const P=D.programs,n=BIDANG.map(b=>P.filter(p=>p.bidang===b).length),a=BIDANG.map(b=>P.filter(p=>p.bidang===b).reduce((s,p)=>s+(+p.anggaran||0),0)),vd=P.filter(p=>p.status==="Divalidasi").length,tl=P.filter(p=>p.pelaksanaan==="Terlaksana").length;
+  return `<div class="card"><h3>Ringkasan grafik</h3><b class="muted">Progres</b>${bar("Divalidasi",vd,P.length,"#2E7D6B",vd+"/"+P.length)}${bar("Terlaksana",tl,P.length,"#B8861B",tl+"/"+P.length)}
+  <b class="muted">Program per bidang</b>${BIDANG.map((b,i)=>bar(SH(b).slice(0,20),n[i],Math.max(...n,1),col(b),n[i])).join("")}
+  <b class="muted">Anggaran per bidang</b>${BIDANG.map((b,i)=>bar(SH(b).slice(0,20),a[i],Math.max(...a,1),col(b),a[i]?rp(a[i]).replace("Rp ",""):"-")).join("")}</div>`}
+
+/* pengingat WhatsApp */
+function ingatkan(){const P=D.programs,k=BIDANG.filter(b=>!P.some(p=>p.bidang===b)),r=P.filter(p=>p.status==="Perlu revisi"),q=P.filter(p=>(p.status||"Diajukan")==="Diajukan").length;
+  let t="*Pengingat Tim Kerja AIK 2027*\nAssalamu'alaikum, Bapak/Ibu rekan tim.\n\n";
+  t+=k.length?"Bidang yang belum mengisi program:\n"+k.map(b=>"• "+SH(b)).join("\n")+"\n\n":"Semua bidang sudah mengisi program, alhamdulillah.\n\n";
+  if(r.length)t+="Program yang perlu direvisi:\n"+r.map(p=>"• "+p.nama+" ("+SH(p.bidang)+")").join("\n")+"\n\n";
+  t+="Program menunggu validasi: "+q+"\n\nMohon dilengkapi lewat:\n"+location.origin+location.pathname+"\n\nJazakumullahu khairan.";
+  window.open("https://wa.me/?text="+encodeURIComponent(t))}
+
+/* mode paparan rapat */
+let pi=0,PS=[];
+function paparan(){const L=LP(),sl=[`<h1>Program Kerja<br>Tim AIK 2027</h1><p>SD Muhammadiyah Al Mujahidin</p><p class="m2">${L.length} program · ${rp(L.reduce((s,p)=>s+(+p.anggaran||0),0))}${lap?" · hanya yang divalidasi":""}</p>`];
+  BIDANG.forEach(b=>{const x=L.filter(p=>p.bidang===b);if(!x.length)return;
+    sl.push(`<h2>${esc(b)}</h2><p class="m2">PJ: ${esc(S[b]||"-")} · ${x.length} program</p><table><tr><th>Program</th><th>Waktu</th><th>Anggaran</th><th>PJ</th></tr>${x.map(p=>`<tr><td><b>${esc(p.nama)}</b><br>${esc(p.tujuan)}</td><td>${fd(p.mulai)} – ${fd(p.selesai)}</td><td>${p.anggaran?rp(p.anggaran):"-"}</td><td>${esc(p.pj)}</td></tr>`).join("")}</table>`)});
+  sl.push('<h1>Terima kasih</h1><p>Mari wujudkan Islam Berkemajuan di SD Muhammadiyah Al Mujahidin.</p>');
+  PS=sl;pi=0;$("pap").hidden=false;pap()}
+function pap(){$("pap").innerHTML=`<div class="ps">${PS[pi]}</div><div class="pn"><button onclick="pg(-1)">‹</button><span>${pi+1} / ${PS.length}</span><button onclick="pg(1)">›</button><button onclick="$('pap').hidden=true">Tutup</button></div>`}
+function pg(d){pi=Math.max(0,Math.min(PS.length-1,pi+d));pap()}
+addEventListener("keydown",e=>{if($("pap").hidden)return;if(e.key==="ArrowRight")pg(1);if(e.key==="ArrowLeft")pg(-1);if(e.key==="Escape")$("pap").hidden=true});
+
+/* cadangan */
+function cadangan(){const w=XLSX.utils.book_new(),fl=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v&&typeof v==="object"?JSON.stringify(v):v])),
+  N={programs:"Program",masukan:"Masukan",ideas:"Ide",jadwal:"Jadwal",struktur:"Struktur",notulen:"Notulen",pengumuman:"Pengumuman"};
+  Object.keys(N).forEach(k=>{if(D[k].length)XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(D[k].map(fl)),N[k])});
+  if(!w.SheetNames.length)return alert("Belum ada data.");XLSX.writeFile(w,"Cadangan-AIK-"+new Date().toISOString().slice(0,10)+".xlsx")}
+
 /* ---- Mulai ---- */
 try{prof=JSON.parse(localStorage.getItem("aikMe"))}catch(e){}
 if(location.hash==="#masukan"){tabNow="masukan";if(!prof)prof={nama:"Tamu",bidang:"Guru / Tamu"}}
 prof?pasang():(draw(),gantiMe());
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
