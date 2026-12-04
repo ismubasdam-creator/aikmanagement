@@ -22,7 +22,7 @@ input,select,textarea{width:100%;padding:.5rem;border:1px solid #b9c7bf;border-r
 textarea{min-height:70px}label.f{display:block;margin:.6rem 0 .15rem;font-weight:600;font-size:.9rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:.45rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--mint)}
 .tag{display:inline-block;background:var(--mint);color:var(--g);border-radius:20px;padding:.05rem .6rem;font-size:.78rem;margin:.1rem}
-.warn{background:#fff6d6;color:#6b5200}
+.warn{background:#fff6d6;color:#6b5200}.ok{background:#d6f0de;color:#0a5a2a}.bad{background:#fde0e0;color:#8a1c1c}ol{padding-left:1.2rem;margin:.3rem 0}
 .item{border-bottom:1px solid var(--line);padding:.7rem 0}.item:last-child{border:0}
 dialog{border:0;border-radius:12px;width:min(560px,94vw);padding:1.2rem}dialog::backdrop{background:#0008}
 .chk label{display:inline-block;margin:.2rem .6rem .2rem 0;font-size:.85rem}.chk input{width:auto}
@@ -34,18 +34,19 @@ dialog{border:0;border-radius:12px;width:min(560px,94vw);padding:1.2rem}dialog::
 <div class="row" style="margin-top:1rem"><button class="b" onclick="simpanMe()">Mulai</button></div></dialog>
 <div id="main">
 <header><div><b>Tim Kerja AIK 2027</b><small id="who"></small></div><button class="b o" onclick="gantiMe()">Ganti nama</button></header>
-<nav id="nav"><button data-t="beranda">Beranda</button><button data-t="program">Program</button><button data-t="ide">Ide &amp; Gagasan</button><button data-t="jadwal">Jadwal Ibadah</button></nav>
+<nav id="nav"><button data-t="beranda">Beranda</button><button data-t="panduan">Panduan Tugas</button><button data-t="program">Program</button><button data-t="ide">Ide &amp; Gagasan</button><button data-t="jadwal">Jadwal Ibadah</button></nav>
 <main>
-<section id="t-beranda"></section><section id="t-program" hidden></section><section id="t-ide" hidden></section><section id="t-jadwal" hidden></section>
+<section id="t-beranda"></section><section id="t-panduan" hidden></section><section id="t-program" hidden></section><section id="t-ide" hidden></section><section id="t-jadwal" hidden></section>
 </main></div>
 
 <dialog id="dProg"><h2>Program</h2><form onsubmit="return false">
 <input type="hidden" id="pId"><label class="f">Bidang</label><select id="pBidang"></select>
-<label class="f">Nama program</label><input id="pNama"><label class="f">Tujuan</label><textarea id="pTujuan"></textarea>
-<label class="f">Sasaran</label><input id="pSasaran">
+<label class="f">Nama program</label><input id="pNama" placeholder="Contoh: Pesantren Kilat Ramadan"><label class="f">Tujuan</label><textarea id="pTujuan" placeholder="Apa yang ingin dicapai? Contoh: Menguatkan ibadah dan akhlak murid selama Ramadan"></textarea>
+<label class="f">Sasaran</label><input id="pSasaran" placeholder="Contoh: murid kelas 4-6"><label class="f">Penanggung jawab kegiatan</label><input id="pPJ" placeholder="Nama guru yang bertanggung jawab">
 <div class="row"><div class="grow"><label class="f">Mulai</label><input type="date" id="pMulai"></div><div class="grow"><label class="f">Selesai</label><input type="date" id="pSelesai"></div></div>
-<label class="f">Anggaran (Rp)</label><input type="number" id="pAng"><label class="f">Indikator keberhasilan</label><textarea id="pInd"></textarea>
+<label class="f">Anggaran (Rp)</label><input type="number" id="pAng"><label class="f">Indikator keberhasilan</label><textarea id="pInd" placeholder="Contoh: 90% murid mengikuti seluruh kegiatan"></textarea>
 <label class="f">Libatkan bidang lain</label><div class="chk" id="pKolab"></div>
+<div id="pKet" hidden class="box warn" style="margin-top:1rem"><label class="f">Status validasi (Ketua)</label><select id="pStat"></select><label class="f">Catatan Ketua untuk PJ</label><textarea id="pCat" placeholder="Hal yang perlu diperbaiki atau ditambahkan"></textarea></div>
 <div class="row" style="margin-top:1rem"><button class="b" onclick="simpanProg()">Simpan</button><button class="b o" onclick="$('dProg').close()">Batal</button></div></form></dialog>
 
 <dialog id="dIde"><h2>Ide / Gagasan</h2><form onsubmit="return false">
@@ -71,85 +72,112 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rp=n=>"Rp "+(+n||0).toLocaleString("id-ID");
 const fd=d=>d?new Date(d).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"-";
-let prof=null,tabNow="beranda",D={programs:[],ideas:[],jadwal:[]},unsub=[];
+let lap="",prof=null,tabNow="beranda",D={programs:[],ideas:[],jadwal:[]},unsub=[];
+const LP=()=>D.programs.filter(p=>!lap||p.status===lap);
 const isK=()=>prof&&prof.bidang==="Ketua";
 const opt=a=>a.map(b=>`<option>${esc(b)}</option>`).join("");
-$("rBidang").innerHTML=opt(["Ketua"].concat(BIDANG));$("pBidang").innerHTML=opt(BIDANG);
+$("rBidang").innerHTML=opt(["Ketua"].concat(BIDANG,["Guru / Tamu"]));$("pBidang").innerHTML=opt(BIDANG);
+const STATP0=["Diajukan","Perlu revisi","Divalidasi"];$("pStat").innerHTML=opt(STATP0);
 $("pKolab").innerHTML=BIDANG.map(b=>`<label><input type="checkbox" value="${esc(b)}"> ${esc(b.replace("Bidang ",""))}</label>`).join("");
 
 /* ---- Identitas (tanpa login) ---- */
 const err=e=>alert("Gagal: "+e.message);
 function gantiMe(){$("rNama").value=prof?prof.nama:"";$("rBidang").value=prof?prof.bidang:"Ketua";$("dMe").showModal()}
 function simpanMe(){const n=$("rNama").value.trim();if(!n)return alert("Isi nama dulu.");
-  prof={nama:n,bidang:$("rBidang").value};localStorage.setItem("aikMe",JSON.stringify(prof));$("dMe").close();pasang()}
+  prof={nama:n,bidang:$("rBidang").value};localStorage.setItem("aikMe",JSON.stringify(prof));$("dMe").close();pasang();tab("panduan")}
 function pasang(){$("who").textContent=prof.nama+" · "+prof.bidang;draw()}
 ["programs","ideas","jadwal"].forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({id:d.id,...d.data()}));
   if(c==="jadwal")D[c].sort((a,b)=>a.tgl>b.tgl?1:-1);draw()},err));
 function tab(t){tabNow=t;
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-  ["beranda","program","ide","jadwal"].forEach(x=>$("t-"+x).hidden=x!==t);draw()}
+  ["beranda","panduan","program","ide","jadwal"].forEach(x=>$("t-"+x).hidden=x!==t);draw()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
-function draw(){if($("main").hidden)return;({beranda:rBeranda,program:rProgram,ide:rIde,jadwal:rJadwal})[tabNow]()}
+function draw(){if($("main").hidden)return;({beranda:rBeranda,panduan:rPanduan,program:rProgram,ide:rIde,jadwal:rJadwal})[tabNow]()}
+
+
+/* ---- Panduan tugas ---- */
+const TUGAS={
+"Ketua":{fokus:"Koordinasi lintas divisi dan evaluasi program",tugas:["Mengoordinasikan seluruh perencanaan, pelaksanaan, dan evaluasi program keislaman serta kemuhammadiyahan di lingkungan sekolah."],contoh:[]},
+"Sekretaris":{fokus:"Administrasi dan persuratan",tugas:["Mengelola administrasi tim, menyusun jadwal kegiatan, notulensi rapat, dan surat-menyurat.","Mendokumentasikan laporan kegiatan dan buku penghubung ibadah siswa."],contoh:[["Notulensi dan arsip rapat bulanan Tim AIK","Memastikan setiap rapat tercatat dan tindak lanjutnya terpantau"],["Dokumentasi laporan kegiatan AIK","Menghimpun laporan dan dokumentasi seluruh bidang secara rapi"]]},
+"Bendahara":{fokus:"Administrasi keuangan/infak",tugas:["Mengelola alokasi anggaran kegiatan AIK.","Menghimpun dan menyalurkan dana infak/sedekah warga sekolah bersama Lazismu."],contoh:[["Penyusunan RAB kegiatan AIK 2027","Memastikan anggaran tiap bidang terencana dan tercatat"],["Pengelolaan infak dan sedekah bersama Lazismu","Menghimpun dan menyalurkan dana sosial secara transparan"]]},
+"Bidang Dakwah, Hari Besar Islam & Syiar":{fokus:"Pengajian rutin, Ramadan, kurban, dan sosial",tugas:["Menyelenggarakan peringatan Hari Besar Islam (PHBI) seperti Pesantren Kilat Ramadan, Idul Adha (latihan kurban), Tahun Baru Hijriah, dan pengajian rutin guru/karyawan maupun wali murid.","Mengelola infak Jumat dan kegiatan bakti sosial sekolah."],contoh:[["Pesantren Kilat Ramadan","Menguatkan ibadah dan akhlak murid selama Ramadan"],["Latihan kurban Idul Adha","Memberi pengalaman praktik kurban dan berbagi kepada sesama"]]},
+"Bidang Kurikulum, Pembelajaran & Asesmen ISMUBA":{fokus:"Perencanaan, pelaksanaan, dan evaluasi seluruh kegiatan belajar mengajar ISMUBA",tugas:["Mengoordinasikan guru mata pelajaran Pendidikan Al-Islam, Kemuhammadiyahan, dan Bahasa Arab.","Menyusun perangkat ajar, kisi-kisi ujian praktik ibadah, serta evaluasi capaian kompetensi keagamaan murid.","Merancang pelaksanaan asesmen bersama guru mapel dan guru wali kelas."],contoh:[["Penyusunan kisi-kisi ujian praktik ibadah","Menyiapkan acuan penilaian praktik ibadah yang seragam"],["Asesmen capaian kompetensi keagamaan","Mengetahui capaian keagamaan murid setiap semester"]]},
+"Bidang Kaderisasi & Ortom":{fokus:"Kaderisasi siswa dan ekstrakurikuler wajib",tugas:["Membina dan mengawal aktivitas ekstrakurikuler wajib di sekolah, yaitu IPM, Hizbul Wathan (HW), dan seni bela diri Tapak Suci Putera Muhammadiyah.","Menyiapkan kader murid untuk mengikuti kegiatan perkaderan (seperti Taruna Melati IPM Kids)."],contoh:[["Pembinaan rutin Hizbul Wathan dan Tapak Suci","Menguatkan karakter, disiplin, dan prestasi murid"],["Persiapan Taruna Melati IPM Kids","Menyiapkan kader murid mengikuti perkaderan"]]},
+"Bidang Pembinaan Ibadah & Tahfidz":{fokus:"Salat berjamaah, tadarus, keputrian, dan tahfidz",tugas:["Mengatur jadwal pembiasaan ibadah harian (salat Dhuha, salat Dhuhur/Ashar berjamaah, kultum siswa/guru, dan tadarus pagi).","Mengelola program BTQ bagi siswa yang belum lancar membaca serta program tahfidz (hafalan Juz 'Amma atau surat pilihan).","Mengoordinasikan kegiatan keputrian saat waktu salat Jumat berlangsung."],contoh:[["Pembiasaan salat Dhuha dan Dhuhur berjamaah","Membiasakan ibadah harian murid dan guru"],["Program BTQ dan tahfidz Juz 'Amma","Meningkatkan kelancaran membaca dan hafalan Al-Qur'an"]]},
+"Bidang Boarding & Madin":{fokus:"Pelaksanaan Boarding dan Madin",tugas:["Menyelenggarakan pendidikan boarding serta membina karakter, ibadah, dan kehidupan sehari-hari siswa/santri di luar jam sekolah.","Merancang silabus, jadwal pelajaran, dan jenjang kelas (ula/wustha/ulya) untuk mata pelajaran madin."],contoh:[["Pembinaan karakter dan ibadah santri boarding","Membina kehidupan sehari-hari santri di luar jam sekolah"],["Penyusunan silabus dan jadwal Madin","Menyusun jenjang kelas dan mata pelajaran Madin"]]}};
+function rPanduan(){
+  const b=window.gB||(prof&&TUGAS[prof.bidang]?prof.bidang:BIDANG[0]),T=TUGAS[b];
+  $("t-panduan").innerHTML=`<div class="box"><h2>Panduan Tugas</h2><label class="f">Lihat tugas bidang:</label><select onchange="gB=this.value;rPanduan()">${["Ketua"].concat(BIDANG).map(x=>`<option ${x===b?"selected":""}>${esc(x)}</option>`).join("")}</select></div>
+  <div class="box"><h3>${esc(b)}</h3><p><b>Fokus utama:</b> ${esc(T.fokus)}</p><b>Cakupan ketugasan</b><ol>${T.tugas.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div>
+  <div class="box"><h3>Yang perlu Anda kerjakan</h3><ol><li>Baca cakupan tugas bidang Anda di atas.</li><li>Susun program tahun 2027. Isi langsung lewat <b>+ Tambah program</b>, atau <b>unduh template Excel</b>, isi, lalu unggah kembali di menu Program.</li><li>Tulis tujuan, sasaran, waktu, anggaran, dan indikator keberhasilan yang bisa diukur.</li><li>Tandai bidang lain yang perlu dilibatkan supaya jadwal tidak bentrok.</li><li>Pantau status program: <b>Diajukan</b>, lalu <b>Divalidasi</b> oleh Ketua atau <b>Perlu revisi</b>. Jika perlu revisi, baca catatan Ketua, perbaiki, dan simpan lagi.</li><li>Baca dan tanggapi <b>masukan</b> dari rekan di bawah setiap program.</li></ol>
+  <div class="row"><button class="b" onclick="tab('program')">Ke menu Program</button><button class="b o" onclick="tmpl()">Unduh template Excel</button></div></div>
+  ${T.contoh.length?`<div class="box"><h3>Contoh awal program (boleh diubah)</h3>${T.contoh.map((c,i)=>`<div class="item"><b>${esc(c[0])}</b><br><span class="muted">${esc(c[1])}</span><br><button class="b o" style="margin-top:.3rem" onclick="pakai('${esc(b)}',${i})">Pakai sebagai dasar</button></div>`).join("")}</div>`:""}`}
+function pakai(b,i){const c=TUGAS[b].contoh[i];bukaProg("",{nama:c[0],tujuan:c[1],bidang:b})}
 
 /* ---- Beranda ---- */
 function overlap(a,b){return a.mulai&&b.mulai&&a.bidang!==b.bidang&&a.mulai<=(b.selesai||b.mulai)&&b.mulai<=(a.selesai||a.mulai)}
 function rBeranda(){
   const P=D.programs,tot=P.reduce((s,p)=>s+(+p.anggaran||0),0);
   const clash=[];P.forEach((a,i)=>P.slice(i+1).forEach(b=>overlap(a,b)&&clash.push([a,b])));
-  $("t-beranda").innerHTML=`<div class="stats"><div><b>${P.length}</b>Program</div><div><b>${rp(tot)}</b>Total anggaran</div><div><b>${D.ideas.length}</b>Ide masuk</div><div><b>${BIDANG.filter(b=>P.some(p=>p.bidang===b)).length}/${BIDANG.length}</b>Bidang sudah mengisi</div></div>
-  <div class="box"><h2>Unduh laporan</h2><div class="row"><button class="b" onclick="pdf()">PDF</button><button class="b" onclick="ppt()">PowerPoint</button><button class="b" onclick="xlsRekap()">Excel rekap</button></div>
+  $("t-beranda").innerHTML=`<div class="stats"><div><b>${P.length}</b>Program</div><div><b>${rp(tot)}</b>Total anggaran</div><div><b>${P.filter(p=>p.status==="Divalidasi").length}/${P.length}</b>Divalidasi</div><div><b>${D.ideas.length}</b>Ide masuk</div><div><b>${BIDANG.filter(b=>P.some(p=>p.bidang===b)).length}/${BIDANG.length}</b>Bidang sudah mengisi</div></div>
+  <div class="box"><h2>Perlu divalidasi (${P.filter(p=>(p.status||"Diajukan")==="Diajukan").length})</h2>${P.filter(p=>(p.status||"Diajukan")==="Diajukan").map(p=>`<div class="item"><b>${esc(p.nama)}</b> <span class="tag">${esc(p.bidang)}</span>${isK()?`<div class="row" style="margin-top:.3rem"><button class="b" onclick="setStat('${p.id}','Divalidasi')">Validasi</button><button class="b o" onclick="bukaProg('${p.id}')">Periksa &amp; ubah</button></div>`:""}</div>`).join("")||'<p class="muted">Semua program sudah diperiksa.</p>'}</div>
+  <div class="box"><h2>Unduh laporan</h2><p><label>Isi laporan: <select style="width:auto" onchange="lap=this.value"><option value="">Semua program</option><option value="Divalidasi" ${lap?"selected":""}>Hanya yang sudah divalidasi</option></select></label></p><div class="row"><button class="b" onclick="pdf()">PDF</button><button class="b" onclick="ppt()">PowerPoint</button><button class="b" onclick="xlsRekap()">Excel rekap</button></div>
   <p class="muted">Isinya semua program yang sudah masuk, dikelompokkan per bidang.</p></div>
   <div class="box"><h2>Status per bidang</h2><table><tr><th>Bidang</th><th>Program</th><th>Anggaran</th></tr>${BIDANG.map(b=>{const L=P.filter(p=>p.bidang===b);return `<tr><td>${esc(b)}</td><td>${L.length||'<span class="tag warn">belum mengisi</span>'}</td><td>${rp(L.reduce((s,p)=>s+(+p.anggaran||0),0))}</td></tr>`}).join("")}</table></div>
   <div class="box"><h2>Jadwal yang bersinggungan antar bidang</h2>${clash.length?clash.slice(0,15).map(([a,b])=>`<div class="item"><b>${esc(a.nama)}</b> <span class="tag">${esc(a.bidang)}</span> × <b>${esc(b.nama)}</b> <span class="tag">${esc(b.bidang)}</span><br><span class="muted">${fd(a.mulai)} dan ${fd(b.mulai)} — pertimbangkan digabung atau digeser.</span></div>`).join(""):'<p class="muted">Belum ada yang bersinggungan.</p>'}</div>`}
 
 /* ---- Program ---- */
 function rProgram(){
-  const f=window.fBid||"",L=D.programs.filter(p=>!f||p.bidang===f).sort((a,b)=>(a.mulai||"")>(b.mulai||"")?1:-1);
+  const f=window.fBid||"",L=D.programs.filter(p=>(!f||p.bidang===f)&&(!window.fSt||(p.status||"Diajukan")===window.fSt)).sort((a,b)=>(a.mulai||"")>(b.mulai||"")?1:-1);
   $("t-program").innerHTML=`<div class="box"><div class="row"><button class="b" onclick="bukaProg()">+ Tambah program</button>
   <button class="b o" onclick="tmpl()">Unduh template Excel</button><label class="b o">Unggah Excel<input type="file" accept=".xlsx,.xls" hidden onchange="impor(this)"></label>
-  <select class="grow" style="max-width:260px" onchange="fBid=this.value;rProgram()"><option value="">Semua bidang</option>${opt(BIDANG)}</select></div></div>
-  ${L.map(p=>`<div class="box"><div class="row"><h3 class="grow">${esc(p.nama)}</h3>${true?`<button class="b o" onclick="bukaProg('${p.id}')">Ubah</button><button class="b r" onclick="hapus('programs','${p.id}')">Hapus</button>`:""}</div>
-  <span class="tag">${esc(p.bidang)}</span>${(p.kolab||[]).map(k=>`<span class="tag warn">+ ${esc(k.replace("Bidang ",""))}</span>`).join("")}
-  <p>${esc(p.tujuan)}</p><p class="muted">Sasaran: ${esc(p.sasaran)||"-"} · ${fd(p.mulai)} – ${fd(p.selesai)} · ${rp(p.anggaran)}<br>Indikator: ${esc(p.indikator)||"-"}</p></div>`).join("")||'<p class="muted">Belum ada program. Klik "Tambah program" untuk memulai.</p>'}`;
-  $("t-program").querySelector("select").value=f}
-function bukaProg(id){
-  const p=D.programs.find(x=>x.id===id)||{};$("pId").value=id||"";
+  <select class="grow" style="max-width:260px" onchange="fBid=this.value;rProgram()"><option value="">Semua bidang</option>${opt(BIDANG)}</select><select style="max-width:180px" onchange="fSt=this.value;rProgram()"><option value="">Semua status</option>${opt(STATP0)}</select></div></div>
+  ${L.map(p=>`<div class="box"><div class="row"><h3 class="grow">${esc(p.nama)}</h3>${true?`${isK()?`<button class="b" onclick="setStat('${p.id}','Divalidasi')">Validasi</button>`:""}<button class="b o" onclick="bukaProg('${p.id}')">Ubah</button><button class="b r" onclick="hapus('programs','${p.id}')">Hapus</button>`:""}</div>
+  <span class="tag">${esc(p.bidang)}</span><span class="tag ${p.status==="Divalidasi"?"ok":p.status==="Perlu revisi"?"bad":"warn"}">${esc(p.status||"Diajukan")}</span>${(p.kolab||[]).map(k=>`<span class="tag warn">+ ${esc(k.replace("Bidang ",""))}</span>`).join("")}
+  <p>${esc(p.tujuan)}</p><p class="muted">Sasaran: ${esc(p.sasaran)||"-"} · ${fd(p.mulai)} – ${fd(p.selesai)} · ${rp(p.anggaran)}<br>Indikator: ${esc(p.indikator)||"-"}<br>Penanggung jawab: ${esc(p.pj)||"-"}</p>${p.catatanK?`<p class="muted warn" style="padding:.4rem;border-radius:6px"><b>Catatan Ketua:</b> ${esc(p.catatanK)}</p>`:""}<div class="muted"><b>Masukan (${(p.masukan||[]).length})</b>${(p.masukan||[]).map(m=>`<div>• ${esc(m.teks)} — <i>${esc(m.nama)} (${esc(m.bidang)})</i></div>`).join("")}<button class="b o" onclick="masukan('${p.id}')">+ Beri masukan</button></div></div>`).join("")||'<p class="muted">Belum ada program. Klik "Tambah program" untuk memulai.</p>'}`;
+  const S=$("t-program").querySelectorAll("select");S[0].value=f;S[1].value=window.fSt||""}
+function bukaProg(id,pre){
+  const p=D.programs.find(x=>x.id===id)||pre||{};$("pId").value=id||"";
   $("pBidang").value=p.bidang||(BIDANG.includes(prof.bidang)?prof.bidang:BIDANG[0]);$("pBidang").disabled=!isK();
-  [["pNama","nama"],["pTujuan","tujuan"],["pSasaran","sasaran"],["pMulai","mulai"],["pSelesai","selesai"],["pAng","anggaran"],["pInd","indikator"]].forEach(([e,k])=>$(e).value=p[k]||"");
-  $("pKolab").querySelectorAll("input").forEach(c=>c.checked=(p.kolab||[]).includes(c.value));$("dProg").showModal()}
+  [["pNama","nama"],["pTujuan","tujuan"],["pSasaran","sasaran"],["pMulai","mulai"],["pSelesai","selesai"],["pAng","anggaran"],["pInd","indikator"],["pPJ","pj"]].forEach(([e,k])=>$(e).value=p[k]||"");
+  $("pKolab").querySelectorAll("input").forEach(c=>c.checked=(p.kolab||[]).includes(c.value));$("pKet").hidden=!isK();$("pStat").value=p.status||"Diajukan";$("pCat").value=p.catatanK||"";$("dProg").showModal()}
 function simpanProg(){
   if(!$("pNama").value.trim())return alert("Nama program wajib diisi.");
   const id=$("pId").value,old=D.programs.find(x=>x.id===id),
-  d={nama:$("pNama").value.trim(),bidang:$("pBidang").value,tujuan:$("pTujuan").value,sasaran:$("pSasaran").value,mulai:$("pMulai").value,selesai:$("pSelesai").value,anggaran:+$("pAng").value||0,indikator:$("pInd").value,kolab:[...$("pKolab").querySelectorAll("input:checked")].map(c=>c.value),uid:old?old.uid:prof.nama};
+  d={nama:$("pNama").value.trim(),bidang:$("pBidang").value,tujuan:$("pTujuan").value,sasaran:$("pSasaran").value,mulai:$("pMulai").value,selesai:$("pSelesai").value,anggaran:+$("pAng").value||0,indikator:$("pInd").value,pj:$("pPJ").value,status:isK()?$("pStat").value:"Diajukan",catatanK:isK()?$("pCat").value:(old&&old.catatanK)||"",kolab:[...$("pKolab").querySelectorAll("input:checked")].map(c=>c.value),uid:old?old.uid:prof.nama};
   (id?db.collection("programs").doc(id).update(d):db.collection("programs").add(d)).then(()=>$("dProg").close()).catch(err)}
+function masukan(id){const t=prompt("Tulis masukan Anda untuk program ini:");if(!t||!t.trim())return;
+  db.collection("programs").doc(id).update({masukan:firebase.firestore.FieldValue.arrayUnion({teks:t.trim(),nama:prof.nama,bidang:prof.bidang,tgl:new Date().toISOString().slice(0,10)})}).catch(err)}
+function setStat(id,st){db.collection("programs").doc(id).update({status:st}).catch(err)}
 function hapus(c,id){if(confirm("Hapus data ini?"))db.collection(c).doc(id).delete().catch(err)}
 
 /* ---- Excel: template, unggah, rekap ---- */
-const COL=["Nama Program","Tujuan","Sasaran","Tanggal Mulai (YYYY-MM-DD)","Tanggal Selesai (YYYY-MM-DD)","Anggaran","Indikator","Libatkan Bidang (pisahkan koma)","Bidang (khusus Ketua)"];
-function tmpl(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([COL,["Pesantren Kilat Ramadan","Menguatkan ibadah murid","Kelas 4-6","2027-03-10","2027-03-14",2500000,"90% murid hadir","Bidang Pembinaan Ibadah & Tahfidz",""]]),"Program");XLSX.writeFile(w,"Template-Program-AIK.xlsx")}
+const COL=["Nama Program","Tujuan","Sasaran","Tanggal Mulai (YYYY-MM-DD)","Tanggal Selesai (YYYY-MM-DD)","Anggaran","Indikator","Libatkan Bidang (pisahkan koma)","Bidang (khusus Ketua)","Penanggung Jawab"];
+function tmpl(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([COL,["Pesantren Kilat Ramadan","Menguatkan ibadah murid","Kelas 4-6","2027-03-10","2027-03-14",2500000,"90% murid hadir","Bidang Pembinaan Ibadah & Tahfidz","","Nama guru PJ"]]),"Program");XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([["PETUNJUK PENGISIAN"],["1. Satu baris untuk satu program, di lembar Program. Hapus baris contoh."],["2. Tanggal ditulis YYYY-MM-DD, contoh 2027-03-10."],["3. Anggaran ditulis angka saja, tanpa titik atau Rp."],["4. Kolom Libatkan Bidang boleh kosong; jika lebih dari satu, pisahkan dengan koma."],["5. Simpan file, lalu unggah lewat menu Program > Unggah Excel."]]),"Petunjuk");XLSX.writeFile(w,"Template-Program-AIK.xlsx")}
 function impor(inp){
   const f=inp.files[0];if(!f)return;const r=new FileReader();
   r.onload=e=>{const rows=XLSX.utils.sheet_to_json(XLSX.read(e.target.result,{type:"array"}).Sheets[XLSX.read(e.target.result,{type:"array"}).SheetNames[0]]);
     const ok=rows.filter(x=>x[COL[0]]);if(!ok.length)return alert("Tidak ada baris program yang terbaca.");
     if(!confirm(ok.length+" program akan ditambahkan:\n"+ok.slice(0,8).map(x=>"• "+x[COL[0]]).join("\n")+"\n\nLanjutkan?"))return;
-    const b=db.batch();ok.forEach(x=>b.set(db.collection("programs").doc(),{nama:String(x[COL[0]]),tujuan:x[COL[1]]||"",sasaran:x[COL[2]]||"",mulai:String(x[COL[3]]||""),selesai:String(x[COL[4]]||""),anggaran:+x[COL[5]]||0,indikator:x[COL[6]]||"",kolab:String(x[COL[7]]||"").split(",").map(s=>s.trim()).filter(Boolean),bidang:isK()&&BIDANG.includes(x[COL[8]])?x[COL[8]]:(BIDANG.includes(prof.bidang)?prof.bidang:BIDANG[0]),uid:prof.nama}));
+    const b=db.batch();ok.forEach(x=>b.set(db.collection("programs").doc(),{nama:String(x[COL[0]]),tujuan:x[COL[1]]||"",sasaran:x[COL[2]]||"",mulai:String(x[COL[3]]||""),selesai:String(x[COL[4]]||""),anggaran:+x[COL[5]]||0,indikator:x[COL[6]]||"",kolab:String(x[COL[7]]||"").split(",").map(s=>s.trim()).filter(Boolean),pj:String(x[COL[9]]||""),status:"Diajukan",bidang:isK()&&BIDANG.includes(x[COL[8]])?x[COL[8]]:(BIDANG.includes(prof.bidang)?prof.bidang:BIDANG[0]),uid:prof.nama}));
     b.commit().then(()=>alert("Berhasil diunggah.")).catch(err);inp.value=""};
   r.readAsArrayBuffer(f)}
-function xlsRekap(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(D.programs.map(p=>({Bidang:p.bidang,Program:p.nama,Tujuan:p.tujuan,Sasaran:p.sasaran,Mulai:p.mulai,Selesai:p.selesai,Anggaran:p.anggaran,Indikator:p.indikator,Kolaborasi:(p.kolab||[]).join(", ")}))),"Rekap");XLSX.writeFile(w,"Rekap-Program-AIK-2027.xlsx")}
+function xlsRekap(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(LP().map(p=>({Bidang:p.bidang,Program:p.nama,Tujuan:p.tujuan,Sasaran:p.sasaran,Mulai:p.mulai,Selesai:p.selesai,Anggaran:p.anggaran,Indikator:p.indikator,Kolaborasi:(p.kolab||[]).join(", "),PenanggungJawab:p.pj,Status:p.status||"Diajukan",CatatanKetua:p.catatanK}))),"Rekap");XLSX.writeFile(w,"Rekap-Program-AIK-2027.xlsx")}
 
 /* ---- PDF & PowerPoint ---- */
 function pdf(){
-  const h=BIDANG.filter(b=>D.programs.some(p=>p.bidang===b)).map(b=>`<h3>${esc(b)}</h3><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:12px"><tr style="background:#DCEBE2"><th>Program</th><th>Tujuan</th><th>Waktu</th><th>Anggaran</th><th>Indikator</th></tr>${D.programs.filter(p=>p.bidang===b).map(p=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.tujuan)}</td><td>${fd(p.mulai)} – ${fd(p.selesai)}</td><td>${rp(p.anggaran)}</td><td>${esc(p.indikator)}</td></tr>`).join("")}</table>`).join("");
-  const w=window.open("","_blank");w.document.write(`<title>Program Kerja AIK 2027</title><body style="font-family:Segoe UI,sans-serif"><h2 style="text-align:center">Program Kerja Tim Al-Islam &amp; Kemuhammadiyahan<br>SD Muhammadiyah Al Mujahidin · 2027</h2>${h}`);w.document.close();setTimeout(()=>w.print(),400)}
+  const h=BIDANG.filter(b=>LP().some(p=>p.bidang===b)).map(b=>`<h3>${esc(b)}</h3><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:12px"><tr style="background:#DCEBE2"><th>Program</th><th>Tujuan</th><th>Waktu</th><th>Anggaran</th><th>Indikator</th><th>PJ</th></tr>${LP().filter(p=>p.bidang===b).map(p=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.tujuan)}</td><td>${fd(p.mulai)} – ${fd(p.selesai)}</td><td>${rp(p.anggaran)}</td><td>${esc(p.indikator)}</td><td>${esc(p.pj)}</td></tr>`).join("")}</table>`).join("");
+  const w=window.open("","_blank");w.document.write(`<title>Program Kerja AIK 2027</title><body style="font-family:Segoe UI,sans-serif"><h2 style="text-align:center">Program Kerja Tim Al-Islam &amp; Kemuhammadiyahan<br>SD Muhammadiyah Al Mujahidin · 2027</h2>${h}<table style="width:100%;margin-top:40px;text-align:center"><tr><td>Mengetahui,<br>Kepala Sekolah<br><br><br><br>(..................)</td><td>Wonosari, ........ 2027<br>Ketua Tim AIK<br><br><br><br>(..................)</td></tr></table>`);w.document.close();setTimeout(()=>w.print(),400)}
 function ppt(){
   const p=new PptxGenJS();p.layout="LAYOUT_WIDE";let s=p.addSlide();s.background={color:"0E5A3A"};
   s.addText("Program Kerja Tim AIK 2027\nSD Muhammadiyah Al Mujahidin",{x:.5,y:2.4,w:12,h:1.8,fontSize:34,bold:true,color:"FFFFFF",align:"center"});
-  BIDANG.forEach(b=>{const L=D.programs.filter(x=>x.bidang===b);if(!L.length)return;s=p.addSlide();
+  BIDANG.forEach(b=>{const L=LP().filter(x=>x.bidang===b);if(!L.length)return;s=p.addSlide();
     s.addText(b,{x:.5,y:.3,w:12,h:.7,fontSize:24,bold:true,color:"0E5A3A"});
     s.addTable([["Program","Waktu","Anggaran","Indikator"].map(t=>({text:t,options:{bold:true,color:"FFFFFF",fill:{color:"0E5A3A"}}}))].concat(L.map(x=>[x.nama,fd(x.mulai)+" – "+fd(x.selesai),rp(x.anggaran),x.indikator||"-"])),{x:.5,y:1.2,w:12,fontSize:12,border:{type:"solid",color:"CCCCCC",pt:1}})});
   p.writeFile({fileName:"Program-AIK-2027.pptx"})}
 
 /* ---- Ide ---- */
+const STATP=["Diajukan","Perlu revisi","Divalidasi"];
 const STAT=["Usulan","Dibahas","Disetujui","Ditolak"];
 function rIde(){
   $("t-ide").innerHTML=`<div class="box"><div class="row"><button class="b" onclick="$('iJudul').value=$('iUrai').value='';$('dIde').showModal()">+ Kirim ide</button>${isK()?'<button class="b o" onclick="salinIde()">Salin rangkuman ide</button>':""}</div></div>
@@ -171,5 +199,5 @@ function bagiJad(){const hari=new Date().toISOString().slice(0,10);
   const t="*Jadwal Imam, Adzan & Kultum*\nSD Muhammadiyah Al Mujahidin\n\n"+D.jadwal.filter(j=>j.tgl>=hari).slice(0,10).map(j=>`${fd(j.tgl)}\nImam: ${j.imam||"-"}\nAdzan: ${j.adzan||"-"}\nKultum: ${j.kultum||"-"}`).join("\n\n");
   window.open("https://wa.me/?text="+encodeURIComponent(t))}
 try{prof=JSON.parse(localStorage.getItem("aikMe"))}catch(e){}
-prof?pasang():gantiMe();tab("beranda");
+prof?pasang():gantiMe();tab(prof?"beranda":"panduan");
 </script></body></html>
