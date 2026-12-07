@@ -126,7 +126,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const rp=n=>"Rp "+(+n||0).toLocaleString("id-ID");
 const fd=d=>d?new Date(d).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"-";
 const opt=a=>a.map(b=>`<option>${esc(b)}</option>`).join("");
-let prof=null,tabNow="beranda",lap="",dv="",fBid="",fSt="",S={},D={programs:[],ideas:[],jadwal:[],struktur:[],masukan:[],notulen:[],pengumuman:[]};
+let prof=null,tabNow="beranda",lap="",dv="",fBid="",fSt="",S={},D={programs:[],ideas:[],jadwal:[],struktur:[],masukan:[],notulen:[],pengumuman:[],formulir:[]};
 const isK=()=>prof&&prof.bidang==="Ketua",canS=()=>prof&&(prof.bidang==="Ketua"||prof.bidang==="Sekretaris");
 const LP=()=>D.programs.filter(p=>!lap||p.status===lap);
 const err=e=>alert("Gagal: "+e.message);
@@ -213,9 +213,9 @@ function rDivisi(){
   <div class="card" style="border-top:5px solid ${col(b)}"><h2>${esc(b)}</h2><p><b>Fokus utama:</b> ${esc(T.fokus)}</p>
   <p><b>Penanggung jawab:</b> ${S[b]?esc(S[b]):'<span class="muted">belum diisi</span>'} ${canS()?`<button class="b o sm" onclick="isiNama('${esc(b)}')">${S[b]?"Ubah":"Isi"} nama</button>`:""}</p>
   <b>Cakupan ketugasan</b><ol>${T.tugas.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div>
-  <div class="card"><h3>Yang perlu dikerjakan</h3><ol><li>Baca cakupan tugas bidang di atas.</li><li>Susun program tahun 2027: isi langsung lewat <b>+ Tambah program</b>, atau <b>unduh template Excel</b>, isi, lalu unggah kembali.</li><li>Tulis uraian, tujuan, sasaran, dan waktu. Anggaran boleh dikosongkan dulu.</li><li>Tandai bidang lain yang perlu dilibatkan agar jadwal tidak bentrok.</li><li>Pantau status: <b>Diajukan</b>, lalu <b>Divalidasi</b> Ketua atau <b>Perlu revisi</b> (baca catatan Ketua, perbaiki, simpan lagi).</li><li>Baca dan tanggapi masukan dari rekan di bawah setiap program.</li></ol></div>
-  <div class="sec"><h2>Program ${esc(SH(b))}</h2></div>
-  <div class="row" style="margin-bottom:1rem"><button class="b" onclick="bukaProg('',{bidang:'${esc(b)}'})">+ Tambah program</button><button class="b o" onclick="tmpl()">Unduh template Excel</button><label class="b o">Unggah Excel<input type="file" accept=".xlsx,.xls" hidden onchange="impor(this)"></label><span class="muted">${L.length} program · ${tot?rp(tot):"belum dianggarkan"}</span></div>
+  <div class="card"><h3>Yang perlu dikerjakan</h3><ol><li>Baca cakupan tugas bidang di atas.</li><li>Unduh <b>Formulir Excel</b> bidang Anda (atau versi Word untuk dicetak), isi jadwal, rencana program, dan checklist dokumen, lalu <b>unggah kembali</b>. Program juga bisa ditambah langsung lewat <b>+ Tambah program</b>.</li><li>Tulis uraian, tujuan, sasaran, dan waktu. Anggaran boleh dikosongkan dulu.</li><li>Tandai bidang lain yang perlu dilibatkan agar jadwal tidak bentrok.</li><li>Pantau status: <b>Diajukan</b>, lalu <b>Divalidasi</b> Ketua atau <b>Perlu revisi</b> (baca catatan Ketua, perbaiki, simpan lagi).</li><li>Baca dan tanggapi masukan dari rekan di bawah setiap program.</li></ol></div>
+  ${blokForm(b)}<div class="sec"><h2>Program ${esc(SH(b))}</h2></div>
+  <div class="row" style="margin-bottom:1rem"><button class="b" onclick="bukaProg('',{bidang:'${esc(b)}'})">+ Tambah program</button><span class="muted">${L.length} program · ${tot?rp(tot):"belum dianggarkan"}</span></div>
   ${L.map(cardProg).join("")||'<p class="muted">Belum ada program di bidang ini.</p>'}
   ${T.contoh.length?`<div class="card"><h3>Contoh awal (boleh diubah)</h3>${T.contoh.map((c,i)=>`<div class="item"><b>${esc(c[0])}</b><br><span class="muted">${esc(c[1])}</span><br><button class="b o sm" style="margin-top:.3rem" onclick="pakai('${esc(b)}',${i})">Pakai sebagai dasar</button></div>`).join("")}</div>`:""}`}
 function pakai(b,i){const c=TUGAS[b].contoh[i];bukaProg("",{nama:c[0],tujuan:c[1],bidang:b})}
@@ -268,15 +268,33 @@ function rLaporan(){
 const COL=["Nama Program","Tujuan","Sasaran","Tanggal Mulai (YYYY-MM-DD)","Tanggal Selesai (YYYY-MM-DD)","Anggaran (boleh kosong)","Indikator","Libatkan Bidang (pisahkan koma)","Bidang (khusus Ketua)","Penanggung Jawab","Uraian Kegiatan"];
 function tmpl(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([COL,["Pesantren Kilat Ramadan","Menguatkan ibadah murid","Kelas 4-6","2027-03-10","2027-03-14","","90% murid hadir","Bidang Pembinaan Ibadah & Tahfidz","","Nama guru PJ","Kegiatan ibadah dan kajian selama 5 hari"]]),"Program");
   XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([["PETUNJUK PENGISIAN"],["1. Satu baris untuk satu program, di lembar Program. Hapus baris contoh."],["2. Tanggal ditulis YYYY-MM-DD, contoh 2027-03-10."],["3. Anggaran angka saja, tanpa titik atau Rp. Boleh dikosongkan."],["4. Libatkan Bidang boleh kosong; jika lebih dari satu, pisahkan dengan koma."],["5. Simpan file, lalu unggah lewat menu Divisi atau Program."]]),"Petunjuk");XLSX.writeFile(w,"Template-Program-AIK.xlsx")}
-function impor(inp){
-  const f=inp.files[0];if(!f)return;const r=new FileReader();
-  r.onload=e=>{const wb=XLSX.read(e.target.result,{type:"array"}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]),ok=rows.filter(x=>x[COL[0]]);
+function progDoc(x,def){return {nama:String(x[COL[0]]),tujuan:x[COL[1]]||"",sasaran:x[COL[2]]||"",mulai:String(x[COL[3]]||""),selesai:String(x[COL[4]]||""),anggaran:+x[COL[5]]||0,indikator:x[COL[6]]||"",kolab:String(x[COL[7]]||"").split(",").map(s=>s.trim()).filter(Boolean),bidang:isK()&&BIDANG.includes(x[COL[8]])?x[COL[8]]:def,pj:String(x[COL[9]]||""),uraian:String(x[COL[10]]||""),status:"Diajukan",uid:prof.nama}}
+function impor(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=e=>{const wb=XLSX.read(e.target.result,{type:"array"});inp.value="";
+    if(wb.SheetNames.includes("Info"))return imporForm(wb);
+    const ok=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]).filter(x=>x[COL[0]]);
     if(!ok.length)return alert("Tidak ada baris program yang terbaca.");
     if(!confirm(ok.length+" program akan ditambahkan:\n"+ok.slice(0,8).map(x=>"• "+x[COL[0]]).join("\n")+"\n\nLanjutkan?"))return;
-    const def=BIDANG.includes(prof.bidang)?prof.bidang:BIDANG[0],b=db.batch();
-    ok.forEach(x=>b.set(db.collection("programs").doc(),{nama:String(x[COL[0]]),tujuan:x[COL[1]]||"",sasaran:x[COL[2]]||"",mulai:String(x[COL[3]]||""),selesai:String(x[COL[4]]||""),anggaran:+x[COL[5]]||0,indikator:x[COL[6]]||"",kolab:String(x[COL[7]]||"").split(",").map(s=>s.trim()).filter(Boolean),bidang:isK()&&BIDANG.includes(x[COL[8]])?x[COL[8]]:def,pj:String(x[COL[9]]||""),uraian:String(x[COL[10]]||""),status:"Diajukan",uid:prof.nama}));
-    b.commit().then(()=>alert("Berhasil diunggah.")).catch(err);inp.value=""};
+    const def=BIDANG.includes(prof.bidang)?prof.bidang:BIDANG[0],b=db.batch();ok.forEach(x=>b.set(db.collection("programs").doc(),progDoc(x,def)));
+    b.commit().then(()=>alert("Berhasil diunggah.")).catch(err)};
   r.readAsArrayBuffer(f)}
+function imporForm(wb){
+  const info=XLSX.utils.sheet_to_json(wb.Sheets["Info"],{header:1,defval:""}),bid=(info.find(r=>r[0]==="Bidang")||[])[1];
+  if(!FORM[bid])return alert("Bidang pada lembar Info tidak dikenali. Gunakan formulir yang diunduh dari aplikasi ini.");
+  const F=FORM[bid],tabel={};let nt=0;
+  F.t.forEach((t,i)=>{const ws=wb.Sheets[sn(t.j)];if(!ws)return;
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:""}).slice(1).filter(r=>r.some(c=>String(c).trim())).map(r=>t.k.map((_,k)=>String(r[k]??"").trim()));
+    if(JSON.stringify(rows)===JSON.stringify(t.r()))return;
+    tabel["t"+i]={judul:t.j,kolom:t.k,data:JSON.stringify(rows)};nt++});
+  const ck=wb.Sheets["Checklist Dokumen"]?XLSX.utils.sheet_to_json(wb.Sheets["Checklist Dokumen"],{header:1,defval:""}).slice(1).filter(r=>String(r[1]).trim()).map(r=>{const st=String(r[2]).toLowerCase();return {item:String(r[1]).trim(),status:st.includes("sudah")&&!st.includes("belum")?"Sudah":st.includes("cari")?"Perlu dicari":"Belum",ket:String(r[3]||"").trim(),pj:String(r[4]||"").trim()}}):[];
+  const pr=wb.Sheets["Program"]?XLSX.utils.sheet_to_json(wb.Sheets["Program"]).filter(x=>x[COL[0]]&&x[COL[9]]!=="Nama guru PJ"):[];
+  if(!nt&&!ck.length&&!pr.length)return alert("Belum ada isian yang terbaca. Pastikan Anda mengisi formulir, lalu simpan sebelum diunggah.");
+  if(!confirm("Formulir "+SH(bid)+":\n• "+nt+" tabel jadwal terisi\n• "+ck.length+" item checklist\n• "+pr.length+" program baru\n\nLanjutkan?"))return;
+  const def=BIDANG.includes(bid)?bid:BIDANG[0],b=db.batch(),doc={bidang:bid,diubah:{oleh:prof.nama,tgl:new Date().toISOString().slice(0,10)}};
+  if(nt)doc.tabel=tabel;if(ck.length)doc.checklist=ck;
+  b.set(db.collection("formulir").doc("f"+JAB.indexOf(bid)),doc,{merge:true});
+  pr.forEach(x=>b.set(db.collection("programs").doc(),progDoc(x,def)));
+  b.commit().then(()=>alert("Formulir berhasil diunggah.")).catch(err)}
 function xlsRekap(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(LP().map(p=>({Bidang:p.bidang,Program:p.nama,Uraian:p.uraian,Tujuan:p.tujuan,Sasaran:p.sasaran,Mulai:p.mulai,Selesai:p.selesai,Anggaran:p.anggaran||"",Indikator:p.indikator,Kolaborasi:(p.kolab||[]).join(", "),PenanggungJawab:p.pj,Status:p.status||"Diajukan",CatatanKetua:p.catatanK}))),"Rekap");XLSX.writeFile(w,"Rekap-Program-AIK-2027.xlsx")}
 
 /* ---- PDF & PowerPoint ---- */
@@ -384,6 +402,70 @@ function cadangan(){const w=XLSX.utils.book_new(),fl=o=>Object.fromEntries(Objec
   N={programs:"Program",masukan:"Masukan",ideas:"Ide",jadwal:"Jadwal",struktur:"Struktur",notulen:"Notulen",pengumuman:"Pengumuman"};
   Object.keys(N).forEach(k=>{if(D[k].length)XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(D[k].map(fl)),N[k])});
   if(!w.SheetNames.length)return alert("Belum ada data.");XLSX.writeFile(w,"Cadangan-AIK-"+new Date().toISOString().slice(0,10)+".xlsx")}
+
+
+/* ---- Formulir per divisi ---- */
+const HR=["Senin","Selasa","Rabu","Kamis","Jumat"],iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const JM=n=>()=>{const r=[],d=new Date(2027,0,1);while(d.getDay()!==5)d.setDate(d.getDate()+1);while(d.getFullYear()===2027){r.push([iso(d),...Array(n).fill("")]);d.setDate(d.getDate()+7)}return r};
+const HRI=n=>()=>HR.map(h=>[h,...Array(n).fill("")]),BR=(n,k,l)=>()=>Array.from({length:n},(_,i)=>[l?l+" "+(i+1):"",...Array(k).fill("")]);
+const LST=(a,k)=>()=>a.map(x=>[x,...Array(k).fill("")]);
+const FASE=["Fase A (Kelas 1-2)","Fase B (Kelas 3-4)","Fase C (Kelas 5-6)"];
+const sn=j=>j.replace(/[\\\/?*\[\]:]/g,"").slice(0,31);
+const FORM={
+"Ketua":{narasi:"Sebagai Ketua, Anda mengoordinasikan perencanaan, pelaksanaan, dan evaluasi seluruh program keislaman dan kemuhammadiyahan di sekolah. Formulir ini membantu mencatat evaluasi tiap bidang dan kelengkapan dokumen tim.",
+ t:[{j:"Evaluasi Triwulan per Bidang",k:["Bidang","Capaian Utama","Kendala","Tindak Lanjut"],r:LST(BIDANG.map(SH),3),n:"Isi setiap triwulan setelah rapat evaluasi."},{j:"Jadwal Rapat Koordinasi",k:["Tanggal","Agenda","Tempat","Keterangan"],r:BR(6,3)}],
+ ck:["Penetapan susunan Tim Kerja AIK","Program kerja tahunan seluruh bidang terkumpul","RAB seluruh bidang terkumpul","Jadwal rapat rutin tim","Laporan semester untuk Kepala Sekolah","Dokumentasi kegiatan seluruh bidang"]},
+"Sekretaris":{narasi:"Sekretaris mengelola administrasi tim: menyusun jadwal kegiatan, notulensi rapat, surat-menyurat, serta mendokumentasikan laporan kegiatan dan buku penghubung ibadah siswa.",
+ t:[{j:"Agenda & Jadwal Kegiatan Tim",k:["Tanggal","Kegiatan / Agenda","Waktu","Tempat","Penanggung Jawab"],r:BR(12,4)},{j:"Register Surat Masuk-Keluar",k:["Tanggal","Jenis (Masuk/Keluar)","Nomor Surat","Perihal","Asal / Tujuan","Keterangan"],r:BR(12,5)},{j:"Buku Penghubung Ibadah",k:["Fase / Kelas","Wali Kelas","Jumlah Murid","Status Buku (Sudah/Belum)","Keterangan"],r:LST(FASE,4)}],
+ ck:["Format notulensi rapat","Daftar hadir rapat tim","Arsip surat masuk dan keluar","Kalender kegiatan AIK 2027","Laporan kegiatan tiap bidang terkumpul","Format dan distribusi buku penghubung ibadah siswa","Dokumentasi foto kegiatan"]},
+"Bendahara":{narasi:"Bendahara mengelola alokasi anggaran operasional kegiatan AIK, serta menghimpun dan menyalurkan dana infak/sedekah warga sekolah bersama Lazismu.",
+ t:[{j:"Rencana Anggaran Kegiatan",k:["Kegiatan","Bidang","Uraian Biaya","Volume","Satuan","Harga Satuan (Rp)","Jumlah (Rp)"],r:BR(15,6)},{j:"Pencatatan Infak & Sedekah",k:["Tanggal","Sumber (Infak Jumat/Lazismu/Lainnya)","Jumlah (Rp)","Disalurkan untuk","Keterangan"],r:BR(12,4)},{j:"Realisasi Anggaran per Bidang",k:["Bidang","Anggaran Disetujui (Rp)","Realisasi (Rp)","Sisa (Rp)","Keterangan"],r:LST(BIDANG.map(SH),4)}],
+ ck:["RAB tiap bidang terkumpul","Buku kas infak dan sedekah","Kerja sama dan pelaporan dengan Lazismu","Kuitansi dan bukti pengeluaran kegiatan","Laporan keuangan bulanan","Laporan keuangan semester"]},
+"Bidang Dakwah, Hari Besar Islam & Syiar":{narasi:"Bidang ini menyelenggarakan peringatan Hari Besar Islam seperti Pesantren Kilat Ramadan, latihan kurban Idul Adha, dan Tahun Baru Hijriah, pengajian rutin guru/karyawan dan wali murid, serta infak Jumat dan bakti sosial sekolah.",
+ t:[{j:"Kalender Hari Besar Islam",k:["Kegiatan","Perkiraan Tanggal","Penanggung Jawab","Sasaran","Kebutuhan / Catatan"],r:LST(["Tahun Baru Hijriah","Isra Mi'raj","Pesantren Kilat Ramadan","Halalbihalal / Idul Fitri","Latihan Kurban Idul Adha","Maulid Nabi"],4),n:"Tanggal boleh perkiraan dulu."},{j:"Jadwal Pengajian Rutin",k:["Tanggal","Sasaran (Guru/Karyawan/Wali Murid)","Pemateri","Tema","Tempat"],r:BR(12,4)},{j:"Infak Jumat & Bakti Sosial",k:["Tanggal","Kegiatan","Penanggung Jawab","Sasaran Penerima","Keterangan"],r:BR(10,4)}],
+ ck:["Proposal kegiatan PHBI","Susunan panitia tiap kegiatan","Undangan dan konfirmasi pemateri","Rencana kurban (hewan, panitia, lokasi)","Data penerima bakti sosial","Laporan dan dokumentasi tiap kegiatan"]},
+"Bidang Kurikulum, Pembelajaran & Asesmen ISMUBA":{narasi:"Bidang ini merencanakan, melaksanakan, dan mengevaluasi pembelajaran ISMUBA: mengoordinasikan guru Al-Islam, Kemuhammadiyahan, dan Bahasa Arab, menyusun perangkat ajar dan kisi-kisi ujian praktik ibadah, serta merancang asesmen bersama guru mapel dan wali kelas.",
+ t:[{j:"Guru Pengampu Mapel & Kelas",k:["Mata Pelajaran","Kelas","Guru Pengampu","Status Perangkat Ajar (Sudah/Belum)"],r:()=>{const r=[];["Pendidikan Al-Islam","Kemuhammadiyahan","Bahasa Arab"].forEach(m=>[1,2,3,4,5,6].forEach(k=>r.push([m,"Kelas "+k,"",""])));return r}},{j:"Kisi-kisi Ujian Praktik Ibadah",k:["Materi Praktik Ibadah","Kelas","Indikator / Kisi-kisi","Jadwal Ujian","Penguji"],r:BR(8,4)},{j:"Jadwal Asesmen",k:["Asesmen","Waktu Pelaksanaan","Kelas","Penanggung Jawab","Keterangan"],r:LST(["Asesmen Awal Semester","Asesmen Tengah Semester","Asesmen Akhir Semester","Ujian Praktik Ibadah"],4)}],
+ ck:["Capaian Pembelajaran dan alur tujuan pembelajaran (ATP)","Modul ajar tiap mapel dan kelas","Kisi-kisi ujian praktik ibadah","Rubrik penilaian praktik ibadah","Jadwal asesmen semester","Daftar nilai dan capaian kompetensi keagamaan","Laporan evaluasi pembelajaran"]},
+"Bidang Kaderisasi & Ortom":{narasi:"Bidang ini membina dan mengawal ekstrakurikuler wajib Muhammadiyah (IPM, Hizbul Wathan, Tapak Suci) serta menyiapkan kader murid untuk mengikuti kegiatan perkaderan seperti Taruna Melati IPM Kids.",
+ t:[{j:"Jadwal Ekstrakurikuler Wajib",k:["Ekstrakurikuler","Hari","Jam","Pembina","Fase / Kelas","Tempat"],r:LST(["Hizbul Wathan","Tapak Suci","IPM"],5)},{j:"Agenda Perkaderan & Lomba",k:["Kegiatan","Tanggal","Penanggung Jawab","Peserta","Keterangan"],r:BR(8,4)},{j:"Daftar Kader Perkaderan",k:["Nama Murid","Kelas","Ortom","Kegiatan Diikuti","Keterangan"],r:BR(15,4)}],
+ ck:["Penetapan pembina tiap ekstrakurikuler","Daftar anggota IPM, HW, dan Tapak Suci","Program latihan tahunan","Seragam dan atribut","Agenda lomba dan perkemahan","Izin dan administrasi kegiatan","Dokumentasi kegiatan"]},
+"Bidang Pembinaan Ibadah & Tahfidz":{narasi:"Bidang ini mengatur pembiasaan ibadah harian (salat Dhuha, salat Dhuhur/Ashar berjamaah, kultum siswa dan guru, tadarus pagi), mengelola program BTQ dan tahfidz (Juz 'Amma atau surat pilihan), serta mengoordinasikan keputrian saat salat Jumat. Isilah nama petugas pada setiap jadwal di bawah.",
+ t:[{j:"Jadwal Pendamping Dhuha",k:["Hari","Fase A (Kelas 1-2)","Fase B (Kelas 3-4)","Fase C (Kelas 5-6)"],r:HRI(3),n:"Tulis nama guru pendamping pada tiap fase."},{j:"Jadwal Pendamping Tadarus Pagi",k:["Hari","Fase A (Kelas 1-2)","Fase B (Kelas 3-4)","Fase C (Kelas 5-6)"],r:HRI(3)},{j:"Jadwal Imam Salat",k:["Hari","Imam Dhuha (Ustadz/ah)","Imam Dhuhur","Imam Ashar"],r:HRI(3)},{j:"Adzan & Kultum Anak Fase C",k:["Hari","Muadzin Dhuhur (anak)","Muadzin Ashar (anak)","Pengisi Kultum (anak)","Kelas","Tema Kultum","Pengisi Kultum Guru"],r:HRI(6),n:"Khusus anak Fase C."},{j:"Jadwal Keputrian Jumat",k:["Tanggal Jumat","Pengisi (Guru Putri)","Tema / Materi","Keterangan"],r:JM(3),n:"Diisi oleh guru setiap Jumat saat salat Jumat berlangsung."},{j:"Jadwal Khatib Jumat",k:["Tanggal Jumat","Khatib (Guru Putra)","Imam","Muadzin","Tema Khutbah"],r:JM(4)},{j:"Pembina Setelah Salat Jumat",k:["Tanggal Jumat","Pembina (Guru Putra)","Kegiatan / Materi"],r:JM(2)},{j:"Kelompok BTQ & Tahfidz",k:["Kelompok","Pembimbing","Jumlah Murid","Target (Iqra/Tahsin/Juz 'Amma)","Hari dan Jam"],r:BR(8,4,"Kelompok")}],
+ ck:["Jadwal pembiasaan ibadah harian tersusun","Penunjukan pendamping Dhuha dan tadarus tiap fase","Daftar kelompok BTQ dan hasil asesmen awal baca Al-Qur'an","Target dan kurikulum tahfidz","Format penilaian tahsin dan tahfidz","Daftar hadir jamaah dan presensi ibadah","Buku penghubung ibadah siswa","Dokumentasi kegiatan ibadah","Laporan bulanan bidang"]},
+"Bidang Boarding & Madin":{narasi:"Bidang ini menyelenggarakan pendidikan boarding serta membina karakter, ibadah, dan kehidupan sehari-hari siswa/santri di luar jam sekolah, dan merancang silabus, jadwal pelajaran, serta jenjang kelas (ula/wustha/ulya) untuk mata pelajaran madin.",
+ t:[{j:"Jadwal Harian Boarding",k:["Waktu","Kegiatan","Pendamping / Musyrif","Keterangan"],r:LST(["Subuh","Pagi","Siang","Ashar","Maghrib","Isya","Malam"],3),n:"Isi kegiatan dan pendamping tiap waktu."},{j:"Jadwal Madin",k:["Jenjang (Ula/Wustha/Ulya)","Hari","Jam","Mata Pelajaran","Guru"],r:()=>["Ula","Wustha","Ulya"].flatMap(j=>[1,2,3].map(()=>[j,"","","",""]))},{j:"Pembagian Kamar & Musyrif",k:["Kamar","Musyrif / Musyrifah","Jumlah Santri","Keterangan"],r:BR(8,3,"Kamar")}],
+ ck:["Silabus Madin tiap jenjang","Jadwal pelajaran Madin","Penetapan jenjang kelas (ula/wustha/ulya)","Tata tertib boarding","Daftar musyrif/musyrifah","Izin dan persetujuan orang tua","Sarana dan prasarana boarding"]}};
+const cekList=b=>{const s=(D.formulir.find(x=>x.bidang===b)||{}).checklist;return s&&s.length?s:FORM[b].ck.map(item=>({item,status:"Belum",ket:"",pj:""}))};
+const rowsOf=(b,i)=>{const T=((D.formulir.find(x=>x.bidang===b)||{}).tabel||{})["t"+i];return T?JSON.parse(T.data):FORM[b].t[i].r()};
+function setCk(b,i,v){db.collection("formulir").doc("f"+JAB.indexOf(b)).set({bidang:b,checklist:cekList(b).map((c,k)=>k===i?{...c,status:v}:c)},{merge:true}).catch(err)}
+function blokForm(b){const F=FORM[b],fm=D.formulir.find(x=>x.bidang===b)||{},ck=cekList(b),sd=ck.filter(c=>c.status==="Sudah").length;
+  return `<div class="sec"><h2>Formulir &amp; Jadwal</h2></div>
+  <div class="card"><p style="margin-top:0">Formulir berisi uraian tugas, tabel jadwal yang perlu diisi, rencana program, dan daftar kelengkapan dokumen. <b>Cara mengisi:</b> unduh formulir, isi di Excel (atau cetak versi Word), lalu unggah kembali file Excel-nya. Isinya akan tampil otomatis di bawah.</p>
+  <div class="row"><button class="b" onclick="formExcel('${esc(b)}')">Unduh Formulir Excel</button><button class="b o" onclick="formWord('${esc(b)}')">Unduh Formulir Word</button><label class="b gold">Unggah Formulir Excel<input type="file" accept=".xlsx,.xls" hidden onchange="impor(this)"></label></div>${fm.diubah?`<p class="muted" style="margin:.6rem 0 0">Terakhir diunggah oleh ${esc(fm.diubah.oleh)} · ${fd(fm.diubah.tgl)}</p>`:""}</div>
+  ${F.t.map((t,i)=>{const T=(fm.tabel||{})["t"+i];return `<div class="card"><h3>${esc(t.j)}</h3>${T?`<div style="overflow-x:auto"><table><tr>${T.kolom.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${JSON.parse(T.data).filter(r=>r.some(c=>c)).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`:'<p class="muted" style="margin:0">Belum diisi. Unduh formulir, isi, lalu unggah.</p>'}</div>`}).join("")}
+  <div class="card"><h3>Checklist Dokumen</h3>${bar("Lengkap",sd,ck.length,"#2E7D6B",sd+"/"+ck.length)}${ck.map((c,i)=>`<div class="item"><div class="row"><span class="grow">${esc(c.item)}</span><select style="width:auto" onchange="setCk('${esc(b)}',${i},this.value)">${["Belum","Perlu dicari","Sudah"].map(x=>`<option ${x===c.status?"selected":""}>${x}</option>`).join("")}</select></div>${c.ket||c.pj?`<div class="muted">${esc(c.ket||"")}${c.pj?" · PJ: "+esc(c.pj):""}</div>`:""}</div>`).join("")}</div>`}
+const wrapT=(t,n=105)=>{const o=[];let l="";String(t).split(" ").forEach(w=>{if((l+" "+w).trim().length>n){o.push(l);l=w}else l=(l+" "+w).trim()});if(l)o.push(l);return o};
+const fnm=(b,e)=>"Formulir-"+SH(b).replace(/[^A-Za-z0-9]+/g,"-").slice(0,30)+e;
+function formExcel(b){
+  const F=FORM[b],T=TUGAS[b],w=XLSX.utils.book_new(),A=(n,a,wd)=>{const ws=XLSX.utils.aoa_to_sheet(a);if(wd)ws["!cols"]=wd.map(x=>({wch:x}));XLSX.utils.book_append_sheet(w,ws,n)};
+  A("Info",[["Bidang",b],["Tahun","2027"],["Sumber","AIK Management - SD Muhammadiyah Al Mujahidin"],["Catatan","Jangan mengubah nama lembar dan judul kolom. Isi, simpan, lalu unggah di aplikasi."]],[16,70]);
+  A("Petunjuk",["PETUNJUK PENGISIAN FORMULIR - "+b.toUpperCase(),"","1. Baca lembar Cakupan Tugas untuk memahami tugas bidang Anda.","2. Isi lembar jadwal: tulis nama guru/petugas, tema, dan lainnya. Kolom pertama sudah berisi hari atau tanggal.","3. Lembar Program: satu baris untuk satu program. Hapus baris contoh. Anggaran boleh dikosongkan.","4. Lembar Checklist Dokumen: ubah kolom Status menjadi Sudah / Belum / Perlu dicari, tulis keterangan dan penanggung jawab.","5. Simpan file, lalu buka aplikasi AIK Management, menu Divisi, tombol Unggah Formulir Excel.","","Catatan: jangan mengubah nama lembar dan judul kolom."].map(x=>[x]),[115]);
+  A("Cakupan Tugas",[["CAKUPAN TUGAS - "+b.toUpperCase()],[""],["Fokus utama: "+T.fokus],[""],["Uraian:"]].concat(wrapT(F.narasi).map(x=>[x]),[[""],["Cakupan ketugasan:"]],T.tugas.flatMap((t,i)=>wrapT((i+1)+". "+t).map(x=>[x]))),[115]);
+  A("Program",[COL,["Pesantren Kilat Ramadan","Menguatkan ibadah murid","Kelas 4-6","2027-03-10","2027-03-14","","90% murid hadir","Bidang Pembinaan Ibadah & Tahfidz","","Nama guru PJ","Kegiatan ibadah dan kajian selama 5 hari"]],COL.map(()=>24));
+  F.t.forEach((t,i)=>A(sn(t.j),[t.k].concat(rowsOf(b,i)),t.k.map((_,k)=>k?28:24)));
+  A("Checklist Dokumen",[["No","Dokumen / Kelengkapan","Status (Belum / Sudah / Perlu dicari)","Keterangan","Penanggung Jawab"]].concat(cekList(b).map((c,i)=>[i+1,c.item,c.status,c.ket,c.pj])),[5,60,34,30,22]);
+  XLSX.writeFile(w,fnm(b,".xlsx"))}
+function formWord(b){
+  const F=FORM[b],T=TUGAS[b],tb=(k,r)=>`<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:10pt"><tr style="background:#DDEBE2">${k.map(x=>`<th>${esc(x)}</th>`).join("")}</tr>${r.map(x=>`<tr>${k.map((_,i)=>`<td>${esc(x[i]||"")}&nbsp;</td>`).join("")}</tr>`).join("")}</table>`;
+  const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Formulir</title><style>@page{size:A4 landscape;margin:1.5cm}body{font-family:Calibri,Arial;font-size:11pt}h1{font-size:16pt;text-align:center}h2{font-size:13pt;color:#0B4F3A;margin-top:18pt}</style></head><body>
+  <h1>FORMULIR PROGRAM KERJA<br>${esc(b.toUpperCase())}</h1><p style="text-align:center">Tim Kerja Al-Islam &amp; Kemuhammadiyahan · SD Muhammadiyah Al Mujahidin · Tahun 2027</p>
+  <h2>A. Cakupan Tugas</h2><p><b>Fokus utama:</b> ${esc(T.fokus)}</p><p>${esc(F.narasi)}</p><ol>${T.tugas.map(t=>`<li>${esc(t)}</li>`).join("")}</ol><p><b>Penanggung jawab:</b> ${esc(S[b]||"..........................")}</p>
+  <h2>B. Rencana Program</h2>${tb(["No","Nama Program","Uraian Kegiatan","Tujuan","Sasaran","Waktu","Anggaran (Rp)","Penanggung Jawab"],[1,2,3,4,5].map(n=>[n]))}
+  ${F.t.map((t,i)=>`<h2>${String.fromCharCode(67+i)}. ${esc(t.j)}</h2>${t.n?`<p><i>${esc(t.n)}</i></p>`:""}${tb(t.k,rowsOf(b,i))}`).join("")}
+  <h2>${String.fromCharCode(67+F.t.length)}. Checklist Dokumen</h2>${tb(["No","Dokumen / Kelengkapan","Sudah","Belum","Perlu dicari","Keterangan"],cekList(b).map((c,i)=>[i+1,c.item,c.status==="Sudah"?"✓":"",c.status==="Belum"?"✓":"",c.status==="Perlu dicari"?"✓":"",c.ket||""]))}
+  <p style="margin-top:24pt">Disusun oleh: ........................... &nbsp;&nbsp;&nbsp; Mengetahui, Ketua Tim AIK: ${esc(S["Ketua"]||"...........................")}</p></body></html>`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+h],{type:"application/msword"}));a.download=fnm(b,".doc");a.click()}
 
 /* ---- Mulai ---- */
 try{prof=JSON.parse(localStorage.getItem("aikMe"))}catch(e){}
