@@ -60,6 +60,7 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 .ps{flex:1;overflow:auto;padding:2rem 6vw;position:relative}.ps h1{font-size:clamp(2rem,6vw,3.6rem)}.ps h2{font-size:clamp(1.5rem,4vw,2.4rem);color:#E8C766}.ps .m2{opacity:.85}
 #pap table{color:#fff}#pap th{background:#ffffff26}#pap td,#pap th{border-color:#ffffff40;font-size:clamp(.85rem,1.7vw,1.15rem)}
 .pn{position:relative;display:flex;gap:.6rem;align-items:center;justify-content:center;padding:.6rem}.pn button{background:#ffffff26;color:#fff;border:0;border-radius:8px;padding:.45rem 1rem;font-size:1.1rem;cursor:pointer}
+#dTab{width:min(1000px,96vw)}#tabGrid{max-height:60vh;overflow:auto}#tabGrid th{position:sticky;top:0}#tabGrid td{padding:2px}.gi{min-width:130px;padding:.35rem}
 [hidden]{display:none!important}footer{text-align:center;color:var(--mut);font-size:.8rem;padding:1rem}
 </style></head><body>
 <div id="app">
@@ -92,6 +93,8 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 <div id="pKet" hidden class="card warn" style="margin-top:1rem"><label class="f">Status validasi (Ketua)</label><select id="pStat"></select><label class="f">Catatan Ketua untuk PJ</label><textarea id="pCat" placeholder="Hal yang perlu diperbaiki atau ditambahkan"></textarea></div>
 <div class="row" style="margin-top:1rem"><button class="b" onclick="simpanProg('Diajukan')">Simpan &amp; ajukan</button><button class="b o" onclick="simpanProg('Draf')">Simpan sebagai draf</button><button class="b o" onclick="$('dProg').close()">Batal</button></div></form></dialog>
 
+<dialog id="dTab"><h2 id="tabJ"></h2><p class="muted" id="tabN"></p><div id="tabGrid"></div>
+<div class="row" style="margin-top:1rem"><button class="b o" onclick="edAdd()">+ Tambah baris</button><span class="grow"></span><button class="b r" onclick="resetTab()">Kosongkan</button><button class="b" onclick="simpanTab()">Simpan</button><button class="b o" onclick="$('dTab').close()">Batal</button></div></dialog>
 <dialog id="dRap"><h2>Catat Rapat</h2><form onsubmit="return false">
 <label class="f">Tanggal</label><input type="date" id="nT"><label class="f">Judul rapat</label><input id="nJ" placeholder="Contoh: Rapat koordinasi program AIK"><label class="f">Yang hadir</label><input id="nH">
 <label class="f">Ringkasan hasil rapat</label><textarea id="nR"></textarea><label class="f">Tindak lanjut (satu baris satu tugas)</label><textarea id="nTL" placeholder="Nama PJ | Tugas | 2027-03-01"></textarea>
@@ -441,10 +444,10 @@ const rowsOf=(b,i)=>{const T=((D.formulir.find(x=>x.bidang===b)||{}).tabel||{})[
 function setCk(b,i,v){db.collection("formulir").doc("f"+JAB.indexOf(b)).set({bidang:b,checklist:cekList(b).map((c,k)=>k===i?{...c,status:v}:c)},{merge:true}).catch(err)}
 function blokForm(b){const F=FORM[b],fm=D.formulir.find(x=>x.bidang===b)||{},ck=cekList(b),sd=ck.filter(c=>c.status==="Sudah").length;
   return `<div class="sec"><h2>Formulir &amp; Jadwal</h2></div>
-  <div class="card"><p style="margin-top:0">Formulir berisi uraian tugas, tabel jadwal yang perlu diisi, rencana program, dan daftar kelengkapan dokumen. <b>Cara mengisi:</b> unduh formulir, isi di Excel (atau cetak versi Word), lalu unggah kembali file Excel-nya. Isinya akan tampil otomatis di bawah.</p>
+  <div class="card"><p style="margin-top:0">Formulir berisi uraian tugas, tabel jadwal yang perlu diisi, rencana program, dan daftar kelengkapan dokumen. <b>Dua cara mengisi:</b> (1) <b>langsung di aplikasi</b> lewat tombol <i>Isi langsung</i> pada tiap tabel di bawah, atau (2) unduh formulir Excel, isi, lalu unggah kembali. Versi Word untuk dicetak.</p>
   <div class="row"><button class="b" onclick="formExcel('${esc(b)}')">Unduh Formulir Excel</button><button class="b o" onclick="formWord('${esc(b)}')">Unduh Formulir Word</button><label class="b gold">Unggah Formulir Excel<input type="file" accept=".xlsx,.xls" hidden onchange="impor(this)"></label></div>${fm.diubah?`<p class="muted" style="margin:.6rem 0 0">Terakhir diunggah oleh ${esc(fm.diubah.oleh)} · ${fd(fm.diubah.tgl)}</p>`:""}</div>
-  ${F.t.map((t,i)=>{const T=(fm.tabel||{})["t"+i];return `<div class="card"><h3>${esc(t.j)}</h3>${T?`<div style="overflow-x:auto"><table><tr>${T.kolom.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${JSON.parse(T.data).filter(r=>r.some(c=>c)).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`:'<p class="muted" style="margin:0">Belum diisi. Unduh formulir, isi, lalu unggah.</p>'}</div>`}).join("")}
-  <div class="card"><h3>Checklist Dokumen</h3>${bar("Lengkap",sd,ck.length,"#2E7D6B",sd+"/"+ck.length)}${ck.map((c,i)=>`<div class="item"><div class="row"><span class="grow">${esc(c.item)}</span><select style="width:auto" onchange="setCk('${esc(b)}',${i},this.value)">${["Belum","Perlu dicari","Sudah"].map(x=>`<option ${x===c.status?"selected":""}>${x}</option>`).join("")}</select></div>${c.ket||c.pj?`<div class="muted">${esc(c.ket||"")}${c.pj?" · PJ: "+esc(c.pj):""}</div>`:""}</div>`).join("")}</div>`}
+  ${F.t.map((t,i)=>{const T=(fm.tabel||{})["t"+i];return `<div class="card"><div class="row"><h3 class="grow">${esc(t.j)}</h3><button class="b ${T?"o":""} sm" onclick="bukaTab('${esc(b)}',${i})">${T?"Ubah":"Isi langsung"}</button></div>${t.n?`<p class="muted" style="margin:.1rem 0 .5rem">${esc(t.n)}</p>`:""}${T?`<div style="overflow-x:auto"><table><tr>${T.kolom.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${JSON.parse(T.data).filter(r=>r.some(c=>c)).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`:'<p class="muted" style="margin:0">Belum diisi. Unduh formulir, isi, lalu unggah.</p>'}</div>`}).join("")}
+  <div class="card"><h3>Checklist Dokumen</h3>${bar("Lengkap",sd,ck.length,"#2E7D6B",sd+"/"+ck.length)}${ck.map((c,i)=>`<div class="item"><div class="row"><span class="grow">${esc(c.item)}</span><select style="width:auto" onchange="setCk('${esc(b)}',${i},this.value)">${["Belum","Perlu dicari","Sudah"].map(x=>`<option ${x===c.status?"selected":""}>${x}</option>`).join("")}</select><button class="b o sm" onclick="infoCk('${esc(b)}',${i})">Catatan</button><button class="b r sm" onclick="hapusCk('${esc(b)}',${i})">×</button></div>${c.ket||c.pj?`<div class="muted">${esc(c.ket||"")}${c.pj?" · PJ: "+esc(c.pj):""}</div>`:""}</div>`).join("")}<button class="b o sm" style="margin-top:.7rem" onclick="tambahCk('${esc(b)}')">+ Tambah dokumen</button></div>`}
 const wrapT=(t,n=105)=>{const o=[];let l="";String(t).split(" ").forEach(w=>{if((l+" "+w).trim().length>n){o.push(l);l=w}else l=(l+" "+w).trim()});if(l)o.push(l);return o};
 const fnm=(b,e)=>"Formulir-"+SH(b).replace(/[^A-Za-z0-9]+/g,"-").slice(0,30)+e;
 function formExcel(b){
@@ -466,6 +469,23 @@ function formWord(b){
   <h2>${String.fromCharCode(67+F.t.length)}. Checklist Dokumen</h2>${tb(["No","Dokumen / Kelengkapan","Sudah","Belum","Perlu dicari","Keterangan"],cekList(b).map((c,i)=>[i+1,c.item,c.status==="Sudah"?"✓":"",c.status==="Belum"?"✓":"",c.status==="Perlu dicari"?"✓":"",c.ket||""]))}
   <p style="margin-top:24pt">Disusun oleh: ........................... &nbsp;&nbsp;&nbsp; Mengetahui, Ketua Tim AIK: ${esc(S["Ketua"]||"...........................")}</p></body></html>`;
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+h],{type:"application/msword"}));a.download=fnm(b,".doc");a.click()}
+
+
+/* ---- Isi langsung di aplikasi ---- */
+let ed={b:"",i:0,rows:[]};
+function bukaTab(b,i){ed={b,i,rows:rowsOf(b,i).map(r=>r.slice())};$("tabJ").textContent=FORM[b].t[i].j;gridTab();$("dTab").showModal()}
+function gridTab(){const t=FORM[ed.b].t[ed.i];$("tabN").textContent=t.n||"Isi kolom yang diperlukan, lalu klik Simpan.";
+  $("tabGrid").innerHTML=`<table><tr><th>#</th>${t.k.map(k=>`<th>${esc(k)}</th>`).join("")}<th></th></tr>${ed.rows.map((r,ri)=>`<tr><td class="muted">${ri+1}</td>${t.k.map((_,c)=>`<td><input class="gi" value="${esc(r[c]||"")}" oninput="ed.rows[${ri}][${c}]=this.value"></td>`).join("")}<td><button class="b r sm" onclick="edDel(${ri})">×</button></td></tr>`).join("")}</table>`}
+function edAdd(){ed.rows.push(FORM[ed.b].t[ed.i].k.map(()=>""));gridTab();const g=$("tabGrid");g.scrollTop=g.scrollHeight}
+function edDel(i){ed.rows.splice(i,1);gridTab()}
+function simpanTab(){const t=FORM[ed.b].t[ed.i],rows=ed.rows.map(r=>t.k.map((_,c)=>String(r[c]||"").trim())).filter(r=>r.some(c=>c));
+  db.collection("formulir").doc("f"+JAB.indexOf(ed.b)).set({bidang:ed.b,tabel:{["t"+ed.i]:{judul:t.j,kolom:t.k,data:JSON.stringify(rows)}},diubah:{oleh:prof.nama,tgl:new Date().toISOString().slice(0,10)}},{merge:true}).then(()=>$("dTab").close()).catch(err)}
+function resetTab(){if(!confirm("Kosongkan tabel ini? Data yang sudah ditulis akan dihapus."))return;
+  db.collection("formulir").doc("f"+JAB.indexOf(ed.b)).set({tabel:{["t"+ed.i]:firebase.firestore.FieldValue.delete()}},{merge:true}).then(()=>$("dTab").close()).catch(err)}
+function saveCk(b,ck){return db.collection("formulir").doc("f"+JAB.indexOf(b)).set({bidang:b,checklist:ck},{merge:true}).catch(err)}
+function infoCk(b,i){const c=cekList(b)[i],k=prompt("Keterangan untuk:\n"+c.item,c.ket||"");if(k===null)return;const p=prompt("Penanggung jawab dokumen:",c.pj||"");if(p===null)return;saveCk(b,cekList(b).map((x,j)=>j===i?{...x,ket:k.trim(),pj:p.trim()}:x))}
+function hapusCk(b,i){if(confirm("Hapus item ini dari checklist?"))saveCk(b,cekList(b).filter((_,j)=>j!==i))}
+function tambahCk(b){const t=prompt("Nama dokumen / kelengkapan baru:");if(t&&t.trim())saveCk(b,cekList(b).concat({item:t.trim(),status:"Belum",ket:"",pj:""}))}
 
 /* ---- Mulai ---- */
 try{prof=JSON.parse(localStorage.getItem("aikMe"))}catch(e){}
