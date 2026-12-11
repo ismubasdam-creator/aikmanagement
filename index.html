@@ -95,6 +95,7 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 
 <dialog id="dTab"><h2 id="tabJ"></h2><p class="muted" id="tabN"></p><div id="tabGrid"></div>
 <div class="row" style="margin-top:1rem"><button class="b o" onclick="edAdd()">+ Tambah baris</button><span class="grow"></span><button class="b r" onclick="resetTab()">Kosongkan</button><button class="b" onclick="simpanTab()">Simpan</button><button class="b o" onclick="$('dTab').close()">Batal</button></div></dialog>
+<dialog id="dNama"><h2 id="nmJ"></h2><p class="muted">Tulis satu nama per baris. Jabatan yang dipegang dua orang atau lebih cukup diisi beberapa baris.</p><textarea id="nmT" style="min-height:150px"></textarea><div class="row" style="margin-top:1rem"><button class="b" onclick="simpanNama()">Simpan</button><button class="b o" onclick="$('dNama').close()">Batal</button></div></dialog>
 <dialog id="dRap"><h2>Catat Rapat</h2><form onsubmit="return false">
 <label class="f">Tanggal</label><input type="date" id="nT"><label class="f">Judul rapat</label><input id="nJ" placeholder="Contoh: Rapat koordinasi program AIK"><label class="f">Yang hadir</label><input id="nH">
 <label class="f">Ringkasan hasil rapat</label><textarea id="nR"></textarea><label class="f">Tindak lanjut (satu baris satu tugas)</label><textarea id="nTL" placeholder="Nama PJ | Tugas | 2027-03-01"></textarea>
@@ -129,7 +130,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const rp=n=>"Rp "+(+n||0).toLocaleString("id-ID");
 const fd=d=>d?new Date(d).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"-";
 const opt=a=>a.map(b=>`<option>${esc(b)}</option>`).join("");
-let prof=null,tabNow="beranda",lap="",dv="",fBid="",fSt="",S={},D={programs:[],ideas:[],jadwal:[],struktur:[],masukan:[],notulen:[],pengumuman:[],formulir:[]};
+let prof=null,tabNow="beranda",lap="",dv="",fBid="",fSt="",S={},AN={},D={programs:[],ideas:[],jadwal:[],struktur:[],masukan:[],notulen:[],pengumuman:[],formulir:[]};
 const isK=()=>prof&&prof.bidang==="Ketua",canS=()=>prof&&(prof.bidang==="Ketua"||prof.bidang==="Sekretaris");
 const LP=()=>D.programs.filter(p=>!lap||p.status===lap);
 const err=e=>alert("Gagal: "+e.message);
@@ -143,16 +144,16 @@ $("rBidang").innerHTML=opt(["Ketua"].concat(BIDANG,["Guru / Tamu"]));$("pBidang"
 $("pKolab").innerHTML=BIDANG.map(b=>`<label><input type="checkbox" value="${esc(b)}"> ${esc(SH(b))}</label>`).join("");
 
 /* ---- Data & navigasi ---- */
-const PG=[["beranda","Beranda"],["divisi","Divisi"],["program","Program"],["kalender","Kalender"],["masukan","Masukan"],["ide","Ide"],["jadwal","Jadwal"],["rapat","Rapat"],["laporan","Laporan"]];
+const PG=[["beranda","Beranda"],["divisi","Divisi"],["struktur","Struktur"],["program","Program"],["kalender","Kalender"],["masukan","Masukan"],["ide","Ide"],["jadwal","Jadwal"],["rapat","Rapat"],["laporan","Laporan"]];
 $("menu").innerHTML=PG.map(([k,v])=>`<button data-t="${k}" onclick="tab('${k}')">${v}</button>`).join("");
 Object.keys(D).forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({id:d.id,...d.data()}));
   if(c==="jadwal")D[c].sort((a,b)=>a.tgl>b.tgl?1:-1);if(c==="masukan")D[c].sort((a,b)=>(b.ts||0)-(a.ts||0));if(c==="notulen")D[c].sort((a,b)=>a.tgl<b.tgl?1:-1);
-  if(c==="struktur"){S={};D[c].forEach(x=>S[x.jab]=x.nama)}draw()},err));
+  if(c==="struktur"){S={};AN={};D[c].forEach(x=>{S[x.jab]=x.nama;AN[x.jab]=x.anggota&&x.anggota.length?x.anggota:(x.nama?[x.nama]:[])})}draw()},err));
 function tab(t){tabNow=t;if(t==="divisi")localStorage.setItem("aikRead","1");scrollTo(0,0);draw()}
 function draw(){
   document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("on",b.dataset.t===tabNow));
   $("hero").hidden=tabNow!=="beranda";
-  $("v").innerHTML=({beranda:rBeranda,divisi:rDivisi,program:rProgram,kalender:rKalender,masukan:rMasukan,ide:rIde,jadwal:rJadwal,rapat:rRapat,laporan:rLaporan})[tabNow]()}
+  $("v").innerHTML=({beranda:rBeranda,divisi:rDivisi,struktur:rStruktur,program:rProgram,kalender:rKalender,masukan:rMasukan,ide:rIde,jadwal:rJadwal,rapat:rRapat,laporan:rLaporan})[tabNow]()}
 
 /* ---- Identitas ---- */
 function gantiMe(){$("rNama").value=prof&&prof.nama!=="Tamu"?prof.nama:"";$("rBidang").value=prof?prof.bidang:"Ketua";$("dMe").showModal()}
@@ -188,8 +189,13 @@ const CAK=[["Pembinaan ibadah & akhlak","Mengelola kegiatan rutin seperti tadaru
 
 /* ---- Beranda ---- */
 const tl=(pg,n,lb,sub,c,w)=>`<button class="tile ${w?"w":""}" style="background:${c}" onclick="tab('${pg}')"><b>${n}</b><span>${lb}<small>${sub}</small></span></button>`;
-function node(j){const n=S[j];return `<div class="node" style="--c:${col(j)}"><b>${esc(SH(j))}</b><small>${esc(TUGAS[j].fokus)}</small><div class="nm">${n?esc(n):'<span class="muted">belum diisi</span>'}</div>${canS()?`<button class="b o sm" onclick="isiNama('${esc(j)}')">${n?"Ubah":"Isi"} nama</button>`:""}</div>`}
-function isiNama(j){const n=prompt("Nama untuk "+SH(j)+":",S[j]||"");if(n===null)return;db.collection("struktur").doc("j"+JAB.indexOf(j)).set({jab:j,nama:n.trim()}).catch(err)}
+const EXTRA={"Kepala Sekolah":"Pembina / Penanggung Jawab","Wakil Ketua":"Mendampingi Ketua","Ketua":"Koordinasi lintas divisi"},colx=j=>j==="Kepala Sekolah"?"#7A5A12":j==="Wakil Ketua"?"#2E7D6B":col(j);
+const sid=j=>j==="Kepala Sekolah"?"ks":j==="Wakil Ketua"?"wk":"j"+JAB.indexOf(j),ttl=j=>j==="Ketua"?"Ketua Tim":SH(j);
+function node(j){const n=AN[j]||[];return `<div class="node" style="--c:${colx(j)}"><b>${esc(ttl(j))}</b><small>${esc(EXTRA[j]||TUGAS[j].fokus)}</small><div class="nmx">${n.length?n.map(x=>`<div>${esc(x)}</div>`).join(""):'<span class="muted">belum diisi</span>'}</div>${canS()?`<button class="b o sm" onclick="isiNama('${esc(j)}')">${n.length?"Ubah":"Isi"} nama</button>`:""}</div>`}
+let nmCur="";
+function isiNama(j){nmCur=j;$("nmJ").textContent="Nama: "+ttl(j)+(EXTRA[j]&&j!=="Ketua"?" ("+EXTRA[j]+")":"");$("nmT").value=(AN[j]||[]).join("\n");$("dNama").showModal()}
+function simpanNama(){const n=$("nmT").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  db.collection("struktur").doc(sid(nmCur)).set({jab:nmCur,nama:n.join(" & "),anggota:n}).then(()=>$("dNama").close()).catch(err)}
 function rBeranda(){
   const P=D.programs,v=P.filter(p=>p.status==="Divalidasi").length,hari=new Date().toISOString().slice(0,10);
   return `<div class="tiles">${tl("divisi",JAB.length,"Divisi &amp; Tugas","Panduan tiap bidang",C[0],1)}${tl("program",P.length,"Program","semua program",C[1])}${tl("masukan",D.masukan.length,"Masukan","dari warga sekolah",C[2])}${tl("ide",D.ideas.length,"Ide &amp; Gagasan","dari tiap bidang",C[3])}${tl("jadwal",IBR("Jadwal Khotib & Muadzin").filter(r=>r[0]>=hari&&r[1]).length,"Jadwal Ibadah","Dhuha, khotib, imam",C[4])}${tl("laporan",v+"/"+P.length,"Laporan","validasi &amp; unduh",C[5],1)}</div>${peng()}${mulai()}${jadwalBeranda()}${pasangCard()}
@@ -199,8 +205,8 @@ function rBeranda(){
   <div class="sec"><h2>Cakupan Ketugasan</h2></div>
   <div class="grid">${CAK.map((c,i)=>`<div class="card"><span class="num">${i+1}</span><h3>${esc(c[0])}</h3><p class="muted" style="font-size:.9rem;margin:0">${esc(c[1])}</p></div>`).join("")}</div>
   <div class="sec"><h2>Struktur Organisasi</h2></div>
-  <div class="card"><div class="org"><div class="r">${node("Ketua")}</div><div class="r">${node("Sekretaris")}${node("Bendahara")}</div><div class="r">${BIDANG.slice(2).map(node).join("")}</div></div>
-  ${canS()?'<p class="muted" style="margin:.8rem 0 0">Ketua dan Sekretaris dapat mengisi atau mengubah nama pada tiap kotak.</p>':""}</div>`}
+  <div class="card"><div class="org"><div class="r">${node("Kepala Sekolah")}</div><div class="r">${node("Ketua")}${node("Wakil Ketua")}</div><div class="r">${node("Sekretaris")}${node("Bendahara")}</div><div class="r">${BIDANG.slice(2).map(node).join("")}</div></div><div class="row" style="margin-top:.8rem;justify-content:center"><button class="b" onclick="tab('struktur')">Lihat &amp; unduh bagan</button></div>
+  ${canS()?'<p class="muted" style="margin:.8rem 0 0">Ketua dan Sekretaris dapat mengisi nama (satu atau beberapa orang) pada tiap kotak.</p>':""}</div>`}
 
 /* ---- Divisi ---- */
 function cardProg(p){const M=D.masukan.filter(m=>m.programId===p.id),st=p.status||"Diajukan";
@@ -264,7 +270,7 @@ function rLaporan(){
   <div class="stats"><div><b>${P.length}</b>Program</div><div><b>${P.filter(p=>p.status==="Divalidasi").length}/${P.length}</b>Divalidasi</div><div><b>${rp(tot)}</b>Total anggaran</div><div><b>${BIDANG.filter(b=>P.some(p=>p.bidang===b)).length}/${BIDANG.length}</b>Bidang sudah mengisi</div></div>
   ${grafik()}<div class="card"><h3>Koordinasi</h3><div class="row"><button class="b" onclick="ingatkan()">Ingatkan lewat WhatsApp</button><button class="b gold" onclick="paparan()">Mode Paparan Rapat</button>${canS()?'<button class="b o" onclick="gantiPin()">Ubah PIN saya</button>':""}</div><p class="muted" style="margin:.6rem 0 0">Pengingat otomatis menyebut bidang yang belum mengisi dan program yang perlu revisi.</p></div><div class="card"><h3>Perlu divalidasi (${Q.length})</h3>${Q.map(p=>`<div class="item"><b>${esc(p.nama)}</b> <span class="tag">${esc(SH(p.bidang))}</span>${isK()?`<div class="row" style="margin-top:.3rem"><button class="b sm" onclick="setStat('${p.id}','Divalidasi')">Validasi</button><button class="b o sm" onclick="bukaProg('${p.id}')">Periksa &amp; ubah</button></div>`:""}</div>`).join("")||'<p class="muted">Semua program sudah diperiksa.</p>'}</div>
   <div class="card"><h3>Paket Laporan untuk Kepala Sekolah &amp; Rapat</h3><p class="muted" style="margin:.1rem 0 .6rem">Pilih isi paket, lalu unduh sebagai PowerPoint siap presentasi atau cetak / simpan PDF.</p>
-  <div class="chk">${[["tim","Susunan tim"],["prog","Program kerja per bidang"],["dhuha","Jadwal pendamping Dhuha"],["khotib","Jadwal khotib &amp; muadzin"],["imam","Jadwal imam &amp; kultum putri"],["ck","Kelengkapan dokumen"],["msk","Masukan warga sekolah"]].map(([k,l])=>`<label><input type="checkbox" ${inc[k]?"checked":""} onchange="inc['${k}']=this.checked"> ${l}</label>`).join("")}</div>
+  <div class="chk">${[["struktur","Bagan struktur organisasi"],["tim","Susunan tim"],["prog","Program kerja per bidang"],["dhuha","Jadwal pendamping Dhuha"],["khotib","Jadwal khotib &amp; muadzin"],["imam","Jadwal imam &amp; kultum putri"],["ck","Kelengkapan dokumen"],["msk","Masukan warga sekolah"]].map(([k,l])=>`<label><input type="checkbox" ${inc[k]?"checked":""} onchange="inc['${k}']=this.checked"> ${l}</label>`).join("")}</div>
   <p style="margin:.8rem 0"><label>Isi program: <select style="width:auto" onchange="lap=this.value"><option value="">Semua program</option><option value="Divalidasi" ${lap?"selected":""}>Hanya yang sudah divalidasi</option></select></label></p>
   <div class="row"><button class="b" onclick="ppt()">Unduh PowerPoint</button><button class="b" onclick="pdf()">Cetak / PDF</button><button class="b o" onclick="xlsRekap()">Excel rekap</button><button class="b o" onclick="cadangan()">Cadangan semua data</button></div></div>
   <div class="card"><h3>Status per bidang</h3><table><tr><th>Bidang</th><th>Program</th><th>Anggaran</th></tr>${BIDANG.map(b=>{const L=P.filter(p=>p.bidang===b),t=L.reduce((s,p)=>s+(+p.anggaran||0),0);return `<tr><td>${esc(b)}</td><td>${L.length||'<span class="tag warn">belum mengisi</span>'}</td><td>${t?rp(t):"-"}</td></tr>`}).join("")}</table></div>
@@ -487,7 +493,7 @@ const SCH_CSS=`.sch{width:100%;border-collapse:separate;border-spacing:0;font-si
 .nm{display:inline-block;border-radius:6px;padding:0 .5rem;margin:.1rem .25rem .1rem 0;font-size:.84rem}.n1{background:#DDEBE2;color:#0B4F3A}.n2{background:#F3E6BE;color:#5c4a10}.im{font-weight:700;color:var(--g)}
 .tmp{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}.tmp div{flex:1;min-width:150px;background:#EAF2ED;border-left:4px solid var(--gold);border-radius:6px;padding:.4rem .7rem}.tmp b{display:block;font-size:.76rem;color:var(--mut)}
 .ketn{background:#F7FAF8;border:1px solid var(--line);border-radius:8px;padding:.6rem 1rem;margin-top:.8rem;font-size:.86rem}.ketn b{color:var(--g)}.ketn ol{margin:.3rem 0 0;padding-left:1.2rem}
-.kop{background:linear-gradient(135deg,#0B4F3A,#117A53);color:#fff;border-radius:10px;padding:.9rem 1.2rem;margin-bottom:1rem}.kop b{display:block;font-size:1.25rem;letter-spacing:.5px}.kop span{opacity:.9;font-size:.9rem}`;
+.kop{background:linear-gradient(135deg,#0B4F3A,#117A53);color:#fff;border-radius:10px;padding:.9rem 1.2rem;margin-bottom:1rem}.kop b{display:block;font-size:1.25rem;letter-spacing:.5px}.kop span{opacity:.9;font-size:.9rem}.bg svg{width:100%;height:auto;display:block}.node .nmx{margin:.4rem 0;font-weight:600}`;
 document.head.insertAdjacentHTML("beforeend","<style>"+SCH_CSS+"</style>");
 const IB="Bidang Pembinaan Ibadah & Tahfidz",WD=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],TA="Tahun Ajaran 2026/2027";
 const TI=j=>FORM[IB].t.findIndex(t=>t.j===j),IBR=j=>rowsOf(IB,TI(j)),TD=()=>iso(new Date());
@@ -523,7 +529,7 @@ function jadwalBeranda(){
   <div class="card"><h3>Dhuha ${ok?"hari ini":"pekan depan"} · ${hari}</h3>${R.length?R.map(r=>`<div class="item"><span class="fase f${esc((r[1]||"").slice(-1))}">${esc(r[1])}</span> <b>Imam: ${esc(r[4])||"-"}</b><div>${nm(r[2],"n1")}${nm(r[3],"n2")}</div></div>`).join(""):kos("Belum ada data jadwal Dhuha.")}</div>
   <div class="card"><h3>Jum'at terdekat</h3>${kh||im?`${kh?`<b>${fdl(kh[0])}</b><p style="margin:.3rem 0 0">Khotib: <b>${esc(kh[1])||"-"}</b><br>Muadzin: ${esc(kh[2])||"-"}</p>`:""}${im?`<p style="margin:.7rem 0 0"><span class="tag">Putri</span> <b>${fdl(im[0])}</b><br>Imam: <b>${esc(im[1])||"-"}</b><br>Kultum: ${esc(im[2])||"-"} · ${esc(im[3])||"-"}<br>Pendamping: ${esc(im[4])||"-"}</p>`:""}`:kos("Belum ada data jadwal Jum'at.")}</div></div>
   <div class="row" style="margin-top:.8rem"><button class="b o" onclick="jt='dhuha';tab('jadwal')">Lihat jadwal lengkap</button></div>`}
-const PRC=":root{--g:#0B4F3A;--line:#C9D6CE;--mut:#587064;--gold:#C8A24A}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Inter,'Segoe UI',Arial,sans-serif;margin:16px;color:#12261D}@page{size:A4 landscape;margin:10mm}.pb{page-break-before:always}h3{color:#0B4F3A;margin:14px 0 6px}.sch{font-size:11px}.sch td,.sch th{padding:2px 8px}.sch .tg{min-width:21px;height:21px;font-size:10px}.fase{min-width:52px;padding:0 .4rem;font-size:9.5px}.kop{padding:7px 14px;margin-bottom:8px}.kop b{font-size:17px}.kop span{font-size:11px}.nm{font-size:10px;padding:0 .3rem;margin:0 .2rem 0 0}.ketn{font-size:10.5px;margin-top:6px;padding:4px 10px}.tmp{margin:6px 0}.tmp div{padding:2px 8px}";
+const PRC=":root{--g:#0B4F3A;--line:#C9D6CE;--mut:#587064;--gold:#C8A24A}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Inter,'Segoe UI',Arial,sans-serif;margin:16px;color:#12261D}@page{size:A4 landscape;margin:10mm}.pb{page-break-before:always}h3{color:#0B4F3A;margin:14px 0 6px}.sch{font-size:11px}.sch td,.sch th{padding:2px 8px}.sch .tg{min-width:21px;height:21px;font-size:10px}.fase{min-width:52px;padding:0 .4rem;font-size:9.5px}.kop{padding:7px 14px;margin-bottom:8px}.kop b{font-size:17px}.kop span{font-size:11px}.nm{font-size:10px;padding:0 .3rem;margin:0 .2rem 0 0}svg{max-width:100%;max-height:176mm;height:auto;display:block;margin:0 auto}.ketn{font-size:10.5px;margin-top:6px;padding:4px 10px}.tmp{margin:6px 0}.tmp div{padding:2px 8px}";
 function printDoc(title,body){const w=window.open("","_blank");w.document.write(`<title>${esc(title)}</title><style>${SCH_CSS}${PRC}</style><body>${body}</body>`);w.document.close();setTimeout(()=>w.print(),500)}
 const kop=(t,s)=>`<div class="kop"><b>${t}</b><span>${s}</span></div>`;
 const TTD=()=>`<table style="width:100%;margin-top:30px;text-align:center"><tr><td>Mengetahui,<br>Kepala Sekolah<br><br><br><br>(..................)</td><td>Wonosari, ........ 2027<br>Ketua Tim AIK<br><br><br><br>(${esc(S["Ketua"]||"..................")})</td></tr></table>`;
@@ -536,12 +542,13 @@ function bagiJ(k){const td=TD();let t="";
   window.open("https://wa.me/?text="+encodeURIComponent(t))}
 
 /* ---- Paket laporan: cetak/PDF dan PowerPoint ---- */
-const inc={tim:true,prog:true,dhuha:true,khotib:true,imam:true,ck:false,msk:false};
+const inc={struktur:true,tim:true,prog:true,dhuha:true,khotib:true,imam:true,ck:false,msk:false};
 const htTim=()=>kop("SUSUNAN TIM KERJA AIK","SD Muhammadiyah Al Mujahidin · 2027")+`<table class="sch"><tr><th>Jabatan</th><th>Fokus utama</th><th>Nama</th></tr>${JAB.map(j=>`<tr><td class="im">${esc(SH(j))}</td><td>${esc(TUGAS[j].fokus)}</td><td>${esc(S[j]||"")}</td></tr>`).join("")}</table>`;
 const htProg=()=>kop("PROGRAM KERJA PER BIDANG",(lap?"Hanya program yang sudah divalidasi":"Seluruh program")+" · 2027")+BIDANG.filter(b=>LP().some(p=>p.bidang===b)).map(b=>`<h3>${esc(b)}</h3><table class="sch"><tr><th>Program</th><th>Tujuan</th><th>Waktu</th><th>Anggaran</th><th>Indikator</th><th>PJ</th></tr>${LP().filter(p=>p.bidang===b).map(p=>`<tr><td><b>${esc(p.nama)}</b><br>${esc(p.uraian)}</td><td>${esc(p.tujuan)}</td><td>${fd(p.mulai)} – ${fd(p.selesai)}</td><td>${p.anggaran?rp(p.anggaran):"-"}</td><td>${esc(p.indikator)}</td><td>${esc(p.pj)}</td></tr>`).join("")}</table>`).join("");
 const htCk=()=>kop("KELENGKAPAN DOKUMEN PER BIDANG","Checklist dokumen")+`<table class="sch"><tr><th>Bidang</th><th>Lengkap</th><th>Masih perlu dicari</th></tr>${JAB.map(b=>{const c=cekList(b);return `<tr><td class="im">${esc(SH(b))}</td><td>${c.filter(x=>x.status==="Sudah").length}/${c.length}</td><td>${c.filter(x=>x.status!=="Sudah").map(x=>esc(x.item)).join("; ")||"-"}</td></tr>`}).join("")}</table>`;
 const htMsk=()=>kop("MASUKAN WARGA SEKOLAH","Untuk bahan pertimbangan program")+`<table class="sch"><tr><th>Tentang</th><th>Masukan</th><th>Dari</th></tr>${D.masukan.map(m=>`<tr><td>${esc(m.programNama||"Usulan program baru / umum")}</td><td>${esc(m.teks)}</td><td>${esc(m.nama||"Anonim")} · ${esc(m.asal||"")}</td></tr>`).join("")||'<tr><td colspan="3">Belum ada masukan.</td></tr>'}</table>`;
 function pdf(){const sec=[];
+  if(inc.struktur)sec.push(`<div style="text-align:center">${bagan()}</div>`);
   if(inc.tim)sec.push(htTim());if(inc.prog)sec.push(htProg());
   ["dhuha","khotib","imam"].forEach(k=>{if(inc[k])sec.push(kop(JJ[k][0],"SD Muhammadiyah Al Mujahidin · "+TA)+JJ[k][1](true))});
   if(inc.ck)sec.push(htCk());if(inc.msk)sec.push(htMsk());
@@ -561,6 +568,7 @@ function pptBuild(p){
   s.addShape("rect",{x:.8,y:3.65,w:2,h:.07,fill:{color:GO},line:{color:GO}});
   s.addText("SD Muhammadiyah Al Mujahidin · "+TA,{x:.8,y:3.9,w:11.5,h:.6,fontSize:20,color:"E8C766",fontFace:FN});
   s.addText("Disusun oleh Ketua Tim: "+(S["Ketua"]||"............................"),{x:.8,y:4.6,w:11.5,h:.5,fontSize:16,color:"FFFFFF",fontFace:FN});
+  if(inc.struktur){s=base("Struktur Organisasi","2027");pptBagan(s,p,G)}
   if(inc.tim){s=base("Susunan Tim Kerja AIK","2027");TB(s,[H(["Jabatan","Fokus utama","Nama"])].concat(JAB.map(j=>[C(SH(j),{bold:true,color:G}),C(TUGAS[j].fokus),C(S[j]||"-")])),[3.3,5.6,3.43],12,.52)}
   if(inc.prog)BIDANG.forEach(b=>{const L=LP().filter(x=>x.bidang===b);chunk(L,5).forEach((ch,ci,all)=>{s=base(SH(b),(S[b]?"PJ: "+S[b]:"")+(all.length>1?"  ("+(ci+1)+"/"+all.length+")":""));
     TB(s,[H(["Program","Waktu","Anggaran","Indikator","PJ"])].concat(ch.map(x=>[{text:[{text:x.nama+"\n",options:{bold:true,color:G}},{text:x.tujuan||"",options:{fontSize:10,color:"587064"}}],options:{valign:"middle"}},C(fd(x.mulai)+" – "+fd(x.selesai)),C(x.anggaran?rp(x.anggaran):"-"),C(x.indikator||"-"),C(x.pj||"-")])),[4.4,2.2,1.6,2.7,1.43],11,.8)})});
@@ -582,6 +590,47 @@ function pptBuild(p){
   s=p.addSlide();s.background={color:G};s.addText("Terima kasih",{x:.8,y:2.2,w:11.5,h:1.2,fontSize:48,bold:true,color:"FFFFFF",fontFace:FN});s.addShape("rect",{x:.8,y:3.5,w:2,h:.07,fill:{color:GO},line:{color:GO}});s.addText("Islam Berkemajuan · AIK SDAM",{x:.8,y:3.8,w:11.5,h:.6,fontSize:22,color:"E8C766",fontFace:FN})}
 function ppt(){const p=new PptxGenJS();pptBuild(p);p.writeFile({fileName:"Laporan-AIK-2027.pptx"})}
 
+
+/* ---- Bagan struktur organisasi ---- */
+function bagLay(){
+  const W=1600,mk=(j,title,sub,w,color)=>{const ns=AN[j]||[],tl=wrapT(title,Math.floor(w/13)),hh=12+tl.length*22+(sub?26:0)+8,bh=Math.max(1,ns.length)*28+14;return{j,tl,sub,w,hh,bh,h:hh+bh,ns,color}};
+  const ks=mk("Kepala Sekolah","Kepala Sekolah",EXTRA["Kepala Sekolah"],420,colx("Kepala Sekolah")),kt=mk("Ketua","Ketua Tim",EXTRA["Ketua"],360,col("Ketua")),wk=mk("Wakil Ketua","Wakil Ketua",EXTRA["Wakil Ketua"],360,colx("Wakil Ketua")),
+  sk=mk("Sekretaris","Sekretaris","Administrasi & persuratan",360,col("Sekretaris")),bd=mk("Bendahara","Bendahara","Administrasi keuangan / infak",360,col("Bendahara")),
+  bs=BIDANG.slice(2).map(b=>mk(b,SH(b),null,280,col(b)));
+  const y1=150,y2=y1+ks.h+70,y3=y2+Math.max(kt.h,wk.h)+95,y4=y3+Math.max(sk.h,bd.h)+95,H=y4+Math.max(...bs.map(n=>n.h))+70,L=[];
+  Object.assign(ks,{x:(W-ks.w)/2,y:y1});Object.assign(kt,{x:(W-kt.w)/2,y:y2});Object.assign(wk,{x:kt.x+kt.w+70,y:y2});Object.assign(sk,{x:250,y:y3});Object.assign(bd,{x:W-250-bd.w,y:y3});
+  const gw=bs.length*280+(bs.length-1)*30,x0=(W-gw)/2;bs.forEach((n,i)=>Object.assign(n,{x:x0+i*310,y:y4}));
+  const cx=W/2,b3=y3-47,b4=y4-47;
+  L.push([cx,ks.y+ks.h,cx,kt.y],[kt.x+kt.w,kt.y+kt.hh/2,wk.x,wk.y+wk.hh/2],[cx,kt.y+kt.h,cx,b4],[sk.x+sk.w/2,b3,bd.x+bd.w/2,b3],[sk.x+sk.w/2,b3,sk.x+sk.w/2,y3],[bd.x+bd.w/2,b3,bd.x+bd.w/2,y3],[bs[0].x+140,b4,bs[bs.length-1].x+140,b4]);
+  bs.forEach(n=>L.push([n.x+140,b4,n.x+140,y4]));
+  return{W,H,nodes:[ks,kt,wk,sk,bd,...bs],lines:L}}
+function bagan(){const Y=bagLay(),W=Y.W,H=Y.H;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,Helvetica,sans-serif"><defs><pattern id="bp" width="72" height="72" patternUnits="userSpaceOnUse"><g fill="none" stroke="#0B4F3A" stroke-width="1" opacity=".08"><rect x="18" y="18" width="36" height="36"/><rect x="18" y="18" width="36" height="36" transform="rotate(45 36 36)"/><circle cx="36" cy="36" r="7"/></g></pattern></defs><rect width="${W}" height="${H}" fill="#fff"/><rect width="${W}" height="${H}" fill="url(#bp)"/>`;
+  o+=`<rect width="${W}" height="104" fill="#0B4F3A"/><rect y="104" width="${W}" height="5" fill="#C8A24A"/><text x="${W/2}" y="50" text-anchor="middle" fill="#fff" font-size="31" font-weight="700">STRUKTUR ORGANISASI TIM KERJA AL-ISLAM DAN KEMUHAMMADIYAHAN</text><text x="${W/2}" y="85" text-anchor="middle" fill="#E8C766" font-size="20">SD Muhammadiyah Al Mujahidin · Tahun 2027</text>`;
+  Y.lines.forEach(l=>o+=`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="#0B4F3A" stroke-width="3" stroke-linecap="round"/>`);
+  Y.nodes.forEach(n=>{o+=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="#fff" stroke="${n.color}" stroke-width="3"/><path d="M${n.x} ${n.y+n.hh}V${n.y+12}a12 12 0 0 1 12-12H${n.x+n.w-12}a12 12 0 0 1 12 12V${n.y+n.hh}Z" fill="${n.color}"/>`;
+    n.tl.forEach((t,i)=>o+=`<text x="${n.x+n.w/2}" y="${n.y+12+(i+1)*22}" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">${esc(t)}</text>`);
+    if(n.sub)o+=`<text x="${n.x+n.w/2}" y="${n.y+12+n.tl.length*22+20}" text-anchor="middle" fill="#F3E3A5" font-size="14">${esc(n.sub)}</text>`;
+    if(n.ns.length)n.ns.forEach((t,i)=>o+=`<text x="${n.x+n.w/2}" y="${n.y+n.hh+(i+1)*28}" text-anchor="middle" fill="#12261D" font-size="18" font-weight="600">${esc(t)}</text>`);
+    else o+=`<text x="${n.x+n.w/2}" y="${n.y+n.hh+28}" text-anchor="middle" fill="#8a9a91" font-size="16" font-style="italic">belum diisi</text>`});
+  return o+`<text x="${W-30}" y="${H-18}" text-anchor="end" fill="#6B7F74" font-size="14">AIK Management · SD Muhammadiyah Al Mujahidin</text></svg>`}
+const SJ=["Kepala Sekolah","Ketua","Wakil Ketua","Sekretaris","Bendahara"].concat(BIDANG.slice(2));
+function rStruktur(){return `<div class="sec"><h2>Struktur Management</h2></div><div class="card"><div class="row"><button class="b" onclick="unduhPNG()">Unduh PNG</button><button class="b" onclick="unduhPDFStruktur()">Unduh / Cetak PDF</button><button class="b o" onclick="bagiStruktur()">Bagikan WhatsApp</button></div></div>
+  <div class="card" style="overflow-x:auto;padding:.6rem"><div class="bg" style="min-width:900px">${bagan()}</div></div>
+  <div class="card"><h3>Daftar pengurus</h3>${SJ.map(j=>`<div class="item"><div class="row"><b class="grow">${esc(j==="Kepala Sekolah"?"Kepala Sekolah (Pembina / Penanggung Jawab)":ttl(j))}</b>${canS()?`<button class="b o sm" onclick="isiNama('${esc(j)}')">${(AN[j]||[]).length?"Ubah":"Isi"} nama</button>`:""}</div><div>${(AN[j]||[]).map(n=>`<span class="nm n1">${esc(n)}</span>`).join("")||'<span class="muted">belum diisi</span>'}</div></div>`).join("")}${canS()?"":'<p class="muted" style="margin:.6rem 0 0">Nama diisi oleh Ketua atau Sekretaris.</p>'}</div>`}
+function unduhPNG(){const im=new Image(),H=bagLay().H;
+  im.onload=()=>{const k=1.5,c=document.createElement("canvas");c.width=1600*k;c.height=H*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Struktur-Tim-AIK-2027.png";a.click()},"image/png")};
+  im.onerror=()=>alert("Gagal membuat gambar. Gunakan tombol Unduh / Cetak PDF.");im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(bagan())}
+function unduhPDFStruktur(){printDoc("Struktur Tim AIK 2027",`<div>${bagan()}</div>`)}
+function bagiStruktur(){const n=j=>(AN[j]||[]).join(" & ")||"-";
+  window.open("https://wa.me/?text="+encodeURIComponent("*Struktur Tim Kerja AIK 2027*\nSD Muhammadiyah Al Mujahidin\n\nKepala Sekolah (Pembina/PJ): "+n("Kepala Sekolah")+"\nKetua: "+n("Ketua")+"\nWakil Ketua: "+n("Wakil Ketua")+"\nSekretaris: "+n("Sekretaris")+"\nBendahara: "+n("Bendahara")+"\n\n"+BIDANG.slice(2).map(b=>SH(b)+": "+n(b)).join("\n")))}
+function pptBagan(s,p,G){const Y=bagLay(),k=Math.min(12.4/1600,5.55/(Y.H-125)),x0=(13.33-1600*k)/2,y0=1.2-125*k,X=v=>x0+v*k,Yv=v=>y0+v*k,hx=c=>c.replace("#","");
+  Y.lines.forEach(l=>s.addShape("line",{x:X(Math.min(l[0],l[2])),y:Yv(Math.min(l[1],l[3])),w:Math.abs(l[2]-l[0])*k,h:Math.abs(l[3]-l[1])*k,line:{color:G,width:1.5}}));
+  Y.nodes.forEach(n=>{s.addShape("roundRect",{x:X(n.x),y:Yv(n.y),w:n.w*k,h:n.h*k,fill:{color:"FFFFFF"},line:{color:hx(n.color),width:1.5},rectRadius:.05});
+    s.addShape("rect",{x:X(n.x),y:Yv(n.y),w:n.w*k,h:n.hh*k,fill:{color:hx(n.color)},line:{color:hx(n.color)}});
+    s.addText([{text:n.tl.join(" "),options:{bold:true,fontSize:11,color:"FFFFFF",breakLine:!!n.sub}}].concat(n.sub?[{text:n.sub,options:{fontSize:8,color:"F3E3A5"}}]:[]),{x:X(n.x),y:Yv(n.y),w:n.w*k,h:n.hh*k,align:"center",valign:"middle",fontFace:"Calibri",margin:0});
+    s.addText(n.ns.length?n.ns.join("\n"):"belum diisi",{x:X(n.x),y:Yv(n.y+n.hh),w:n.w*k,h:n.bh*k,align:"center",valign:"middle",fontSize:10,bold:!!n.ns.length,italic:!n.ns.length,color:n.ns.length?"12261D":"8A9A91",fontFace:"Calibri",margin:0})})}
 /* ---- Mulai ---- */
 try{prof=JSON.parse(localStorage.getItem("aikMe"))}catch(e){}
 if(location.hash==="#masukan"){tabNow="masukan";if(!prof)prof={nama:"Tamu",bidang:"Guru / Tamu"}}
