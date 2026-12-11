@@ -116,7 +116,7 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"></script>
 <script>
 const CFG={apiKey:"AIzaSyD2mfNOglNuoAkea-KuQvoBRP0yJ-NabHo",authDomain:"aikmanagement.firebaseapp.com",projectId:"aikmanagement",appId:"1:527141005460:web:a594d29e34e3884975ec81"};
 const BIDANG=["Sekretaris","Bendahara","Bidang Dakwah, Hari Besar Islam & Syiar","Bidang Kurikulum, Pembelajaran & Asesmen ISMUBA","Bidang Kaderisasi & Ortom","Bidang Pembinaan Ibadah & Tahfidz","Bidang Boarding & Madin"];
@@ -192,7 +192,7 @@ function node(j){const n=S[j];return `<div class="node" style="--c:${col(j)}"><b
 function isiNama(j){const n=prompt("Nama untuk "+SH(j)+":",S[j]||"");if(n===null)return;db.collection("struktur").doc("j"+JAB.indexOf(j)).set({jab:j,nama:n.trim()}).catch(err)}
 function rBeranda(){
   const P=D.programs,v=P.filter(p=>p.status==="Divalidasi").length,hari=new Date().toISOString().slice(0,10);
-  return `<div class="tiles">${tl("divisi",JAB.length,"Divisi &amp; Tugas","Panduan tiap bidang",C[0],1)}${tl("program",P.length,"Program","semua program",C[1])}${tl("masukan",D.masukan.length,"Masukan","dari warga sekolah",C[2])}${tl("ide",D.ideas.length,"Ide &amp; Gagasan","dari tiap bidang",C[3])}${tl("jadwal",D.jadwal.filter(j=>j.tgl>=hari).length,"Jadwal Ibadah","imam, adzan, kultum",C[4])}${tl("laporan",v+"/"+P.length,"Laporan","validasi &amp; unduh",C[5],1)}</div>${peng()}${mulai()}${pasangCard()}
+  return `<div class="tiles">${tl("divisi",JAB.length,"Divisi &amp; Tugas","Panduan tiap bidang",C[0],1)}${tl("program",P.length,"Program","semua program",C[1])}${tl("masukan",D.masukan.length,"Masukan","dari warga sekolah",C[2])}${tl("ide",D.ideas.length,"Ide &amp; Gagasan","dari tiap bidang",C[3])}${tl("jadwal",IBR("Jadwal Khotib & Muadzin").filter(r=>r[0]>=hari&&r[1]).length,"Jadwal Ibadah","Dhuha, khotib, imam",C[4])}${tl("laporan",v+"/"+P.length,"Laporan","validasi &amp; unduh",C[5],1)}</div>${peng()}${mulai()}${jadwalBeranda()}${pasangCard()}
   <div class="sec"><h2>Definisi &amp; Tujuan</h2></div>
   <div class="card"><p style="margin-top:0">Tim kerja <b>Al-Islam dan Kemuhammadiyahan (AIK)</b> adalah kelompok atau unit pelaksana di Amal Usaha Muhammadiyah (AUM) di SD Muhammadiyah Al Mujahidin yang bertugas membina, mengelola, dan menginternalisasikan nilai-nilai Islam serta ideologi Muhammadiyah kepada civitas akademika, murid, guru, dan tenaga kependidikan.</p>
   <b>Tujuan tim:</b><ol><li>Membina nilai-nilai Islam di lingkungan sekolah.</li><li>Mengelola kegiatan keislaman dan kemuhammadiyahan secara terencana.</li><li>Menginternalisasikan ideologi Muhammadiyah kepada murid, guru, dan tenaga kependidikan.</li></ol></div>
@@ -263,7 +263,10 @@ function rLaporan(){
   return `<div class="sec"><h2>Laporan &amp; Validasi</h2></div>
   <div class="stats"><div><b>${P.length}</b>Program</div><div><b>${P.filter(p=>p.status==="Divalidasi").length}/${P.length}</b>Divalidasi</div><div><b>${rp(tot)}</b>Total anggaran</div><div><b>${BIDANG.filter(b=>P.some(p=>p.bidang===b)).length}/${BIDANG.length}</b>Bidang sudah mengisi</div></div>
   ${grafik()}<div class="card"><h3>Koordinasi</h3><div class="row"><button class="b" onclick="ingatkan()">Ingatkan lewat WhatsApp</button><button class="b gold" onclick="paparan()">Mode Paparan Rapat</button>${canS()?'<button class="b o" onclick="gantiPin()">Ubah PIN saya</button>':""}</div><p class="muted" style="margin:.6rem 0 0">Pengingat otomatis menyebut bidang yang belum mengisi dan program yang perlu revisi.</p></div><div class="card"><h3>Perlu divalidasi (${Q.length})</h3>${Q.map(p=>`<div class="item"><b>${esc(p.nama)}</b> <span class="tag">${esc(SH(p.bidang))}</span>${isK()?`<div class="row" style="margin-top:.3rem"><button class="b sm" onclick="setStat('${p.id}','Divalidasi')">Validasi</button><button class="b o sm" onclick="bukaProg('${p.id}')">Periksa &amp; ubah</button></div>`:""}</div>`).join("")||'<p class="muted">Semua program sudah diperiksa.</p>'}</div>
-  <div class="card"><h3>Unduh untuk Kepala Sekolah &amp; rapat</h3><p style="margin:0 0 .6rem"><label>Isi laporan: <select style="width:auto" onchange="lap=this.value"><option value="">Semua program</option><option value="Divalidasi" ${lap?"selected":""}>Hanya yang sudah divalidasi</option></select></label></p><div class="row"><button class="b" onclick="pdf()">PDF</button><button class="b" onclick="ppt()">PowerPoint</button><button class="b" onclick="xlsRekap()">Excel rekap</button><button class="b o" onclick="cadangan()">Cadangan semua data</button></div></div>
+  <div class="card"><h3>Paket Laporan untuk Kepala Sekolah &amp; Rapat</h3><p class="muted" style="margin:.1rem 0 .6rem">Pilih isi paket, lalu unduh sebagai PowerPoint siap presentasi atau cetak / simpan PDF.</p>
+  <div class="chk">${[["tim","Susunan tim"],["prog","Program kerja per bidang"],["dhuha","Jadwal pendamping Dhuha"],["khotib","Jadwal khotib &amp; muadzin"],["imam","Jadwal imam &amp; kultum putri"],["ck","Kelengkapan dokumen"],["msk","Masukan warga sekolah"]].map(([k,l])=>`<label><input type="checkbox" ${inc[k]?"checked":""} onchange="inc['${k}']=this.checked"> ${l}</label>`).join("")}</div>
+  <p style="margin:.8rem 0"><label>Isi program: <select style="width:auto" onchange="lap=this.value"><option value="">Semua program</option><option value="Divalidasi" ${lap?"selected":""}>Hanya yang sudah divalidasi</option></select></label></p>
+  <div class="row"><button class="b" onclick="ppt()">Unduh PowerPoint</button><button class="b" onclick="pdf()">Cetak / PDF</button><button class="b o" onclick="xlsRekap()">Excel rekap</button><button class="b o" onclick="cadangan()">Cadangan semua data</button></div></div>
   <div class="card"><h3>Status per bidang</h3><table><tr><th>Bidang</th><th>Program</th><th>Anggaran</th></tr>${BIDANG.map(b=>{const L=P.filter(p=>p.bidang===b),t=L.reduce((s,p)=>s+(+p.anggaran||0),0);return `<tr><td>${esc(b)}</td><td>${L.length||'<span class="tag warn">belum mengisi</span>'}</td><td>${t?rp(t):"-"}</td></tr>`}).join("")}</table></div>
   <div class="card"><h3>Jadwal yang bersinggungan antar bidang</h3>${clash.length?clash.slice(0,15).map(([a,b])=>`<div class="item"><b>${esc(a.nama)}</b> <span class="tag">${esc(SH(a.bidang))}</span> × <b>${esc(b.nama)}</b> <span class="tag">${esc(SH(b.bidang))}</span><br><span class="muted">${fd(a.mulai)} dan ${fd(b.mulai)}. Pertimbangkan digabung atau digeser.</span></div>`).join(""):'<p class="muted">Belum ada yang bersinggungan.</p>'}</div>`}
 
@@ -301,18 +304,6 @@ function imporForm(wb){
 function xlsRekap(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(LP().map(p=>({Bidang:p.bidang,Program:p.nama,Uraian:p.uraian,Tujuan:p.tujuan,Sasaran:p.sasaran,Mulai:p.mulai,Selesai:p.selesai,Anggaran:p.anggaran||"",Indikator:p.indikator,Kolaborasi:(p.kolab||[]).join(", "),PenanggungJawab:p.pj,Status:p.status||"Diajukan",CatatanKetua:p.catatanK}))),"Rekap");XLSX.writeFile(w,"Rekap-Program-AIK-2027.xlsx")}
 
 /* ---- PDF & PowerPoint ---- */
-function pdf(){
-  const st=`<h3>Susunan Tim</h3><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:12px"><tr style="background:#DDEBE2"><th>Jabatan</th><th>Nama</th></tr>${JAB.map(j=>`<tr><td>${esc(j)}</td><td>${esc(S[j]||"")}</td></tr>`).join("")}</table>`;
-  const h=BIDANG.filter(b=>LP().some(p=>p.bidang===b)).map(b=>`<h3>${esc(b)}</h3><table border="1" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:12px"><tr style="background:#DDEBE2"><th>Program</th><th>Tujuan</th><th>Waktu</th><th>Anggaran</th><th>Indikator</th><th>PJ</th></tr>${LP().filter(p=>p.bidang===b).map(p=>`<tr><td><b>${esc(p.nama)}</b><br>${esc(p.uraian)}</td><td>${esc(p.tujuan)}</td><td>${fd(p.mulai)} – ${fd(p.selesai)}</td><td>${p.anggaran?rp(p.anggaran):"-"}</td><td>${esc(p.indikator)}</td><td>${esc(p.pj)}</td></tr>`).join("")}</table>`).join("");
-  const w=window.open("","_blank");w.document.write(`<title>Program Kerja AIK 2027</title><body style="font-family:Segoe UI,sans-serif"><h2 style="text-align:center">Program Kerja Tim Al-Islam &amp; Kemuhammadiyahan<br>SD Muhammadiyah Al Mujahidin · 2027</h2>${st}${h}<table style="width:100%;margin-top:40px;text-align:center"><tr><td>Mengetahui,<br>Kepala Sekolah<br><br><br><br>(..................)</td><td>Wonosari, ........ 2027<br>Ketua Tim AIK<br><br><br><br>(${esc(S["Ketua"]||"..................")})</td></tr></table>`);w.document.close();setTimeout(()=>w.print(),400)}
-function ppt(){
-  const p=new PptxGenJS();p.layout="LAYOUT_WIDE";let s=p.addSlide();s.background={color:"0B4F3A"};
-  s.addText("Program Kerja Tim AIK 2027\nSD Muhammadiyah Al Mujahidin",{x:.5,y:2.4,w:12,h:1.8,fontSize:34,bold:true,color:"FFFFFF",align:"center"});
-  BIDANG.forEach(b=>{const L=LP().filter(x=>x.bidang===b);if(!L.length)return;s=p.addSlide();
-    s.addText(b+(S[b]?"  ·  PJ: "+S[b]:""),{x:.5,y:.3,w:12,h:.7,fontSize:22,bold:true,color:"0B4F3A"});
-    s.addTable([["Program","Waktu","Anggaran","Indikator"].map(t=>({text:t,options:{bold:true,color:"FFFFFF",fill:{color:"0B4F3A"}}}))].concat(L.map(x=>[x.nama,fd(x.mulai)+" – "+fd(x.selesai),x.anggaran?rp(x.anggaran):"-",x.indikator||"-"])),{x:.5,y:1.2,w:12,fontSize:12,border:{type:"solid",color:"CCCCCC",pt:1}})});
-  p.writeFile({fileName:"Program-AIK-2027.pptx"})}
-
 /* ---- Ide ---- */
 function rIde(){
   return `<div class="sec"><h2>Ide &amp; Gagasan</h2></div><div class="card"><div class="row"><button class="b" onclick="$('iJudul').value=$('iUrai').value='';$('dIde').showModal()">+ Kirim ide</button>${isK()?'<button class="b o" onclick="salinIde()">Salin rangkuman ide</button>':""}</div></div>
@@ -320,18 +311,6 @@ function rIde(){
 function simpanIde(){if(!$("iJudul").value.trim())return alert("Judul wajib diisi.");
   db.collection("ideas").add({judul:$("iJudul").value.trim(),uraian:$("iUrai").value,bidang:prof.bidang,status:"Usulan",uid:prof.nama}).then(()=>$("dIde").close()).catch(err)}
 function salinIde(){const t="Rangkuman ide Tim AIK 2027\n\n"+JAB.concat("Guru / Tamu").map(b=>{const L=D.ideas.filter(i=>i.bidang===b);return L.length?b+"\n"+L.map(i=>`- ${i.judul} (${i.status}): ${i.uraian}`).join("\n"):""}).filter(Boolean).join("\n\n");navigator.clipboard.writeText(t).then(()=>alert("Tersalin. Tempel ke Word atau WhatsApp."))}
-
-/* ---- Jadwal imam, adzan, kultum ---- */
-function rJadwal(){
-  const hari=new Date().toISOString().slice(0,10),L=D.jadwal.filter(j=>j.tgl>=hari);
-  return `<div class="sec"><h2>Jadwal Imam, Adzan &amp; Kultum</h2></div><div class="card"><div class="row"><button class="b" onclick="$('jTgl').value=$('jImam').value=$('jAdz').value=$('jKul').value='';$('dJad').showModal()">+ Tambah jadwal</button><button class="b o" onclick="bagiJad()">Bagikan ke WhatsApp</button></div>
-  <table style="margin-top:1rem"><tr><th>Tanggal</th><th>Imam</th><th>Adzan</th><th>Kultum</th><th></th></tr>${L.map(j=>`<tr><td>${fd(j.tgl)}</td><td>${esc(j.imam)}</td><td>${esc(j.adzan)}</td><td>${esc(j.kultum)}</td><td><button class="b r sm" onclick="hapus('jadwal','${j.id}')">×</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">Belum ada jadwal mendatang.</td></tr>'}</table></div>`}
-function simpanJad(){if(!$("jTgl").value)return alert("Tanggal wajib diisi.");
-  db.collection("jadwal").add({tgl:$("jTgl").value,imam:$("jImam").value,adzan:$("jAdz").value,kultum:$("jKul").value}).then(()=>$("dJad").close()).catch(err)}
-function bagiJad(){const hari=new Date().toISOString().slice(0,10);
-  const t="*Jadwal Imam, Adzan & Kultum*\nSD Muhammadiyah Al Mujahidin\n\n"+D.jadwal.filter(j=>j.tgl>=hari).slice(0,10).map(j=>`${fd(j.tgl)}\nImam: ${j.imam||"-"}\nAdzan: ${j.adzan||"-"}\nKultum: ${j.kultum||"-"}`).join("\n\n");
-  window.open("https://wa.me/?text="+encodeURIComponent(t))}
-
 
 /* ---- Fitur tambahan ---- */
 function salin(id){const p=D.programs.find(x=>x.id===id);if(!p)return;const{id:_i,...r}=p;
@@ -354,11 +333,11 @@ function pasangCard(){if(matchMedia("(display-mode: standalone)").matches||local
 let cm=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 function gm(d){cm=new Date(cm.getFullYear(),cm.getMonth()+d,1);draw()}
 function rKalender(){
-  const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),cells=[];
+  const y=cm.getFullYear(),m=cm.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),cells=[];const KM={};IBR("Jadwal Khotib & Muadzin").forEach(r=>{if(r[1])KM[r[0]]=r[1]});
   for(let i=0;i<first;i++)cells.push('<div class="cal kosong"></div>');
   for(let d=1;d<=n;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,
     ps=D.programs.filter(p=>p.mulai&&p.mulai<=iso&&iso<=(p.selesai||p.mulai)),js=D.jadwal.filter(j=>j.tgl===iso),bd=new Set(ps.map(p=>p.bidang)).size;
-    cells.push(`<div class="cal ${bd>1?"busy":""}"><b>${d}</b>${ps.slice(0,3).map(p=>`<span class="chip" style="background:${col(p.bidang)}" title="${esc(p.nama)}">${esc(p.nama)}</span>`).join("")}${ps.length>3?`<span class="muted">+${ps.length-3} lagi</span>`:""}${js.map(j=>`<span class="chip jd">Imam: ${esc(j.imam||"-")}</span>`).join("")}</div>`)}
+    cells.push(`<div class="cal ${bd>1?"busy":""}"><b>${d}</b>${ps.slice(0,3).map(p=>`<span class="chip" style="background:${col(p.bidang)}" title="${esc(p.nama)}">${esc(p.nama)}</span>`).join("")}${ps.length>3?`<span class="muted">+${ps.length-3} lagi</span>`:""}${js.map(j=>`<span class="chip jd">Imam: ${esc(j.imam||"-")}</span>`).join("")}${KM[iso]?`<span class="chip jd">Khotib: ${esc(KM[iso])}</span>`:""}</div>`)}
   return `<div class="sec"><h2>Kalender Program</h2></div><div class="card"><div class="calh"><button class="b o sm" onclick="gm(-1)">‹</button><h3>${cm.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}</h3><button class="b o sm" onclick="gm(1)">›</button></div>
   <div class="calg">${["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(x=>`<div class="calw">${x}</div>`).join("")}${cells.join("")}</div>
   <p class="muted" style="margin:.7rem 0 0">Kotak berbingkai emas = ada program dari lebih dari satu bidang pada hari yang sama. Warna mengikuti warna bidang.</p></div>`}
@@ -409,11 +388,12 @@ function cadangan(){const w=XLSX.utils.book_new(),fl=o=>Object.fromEntries(Objec
 
 /* ---- Formulir per divisi ---- */
 const HR=["Senin","Selasa","Rabu","Kamis","Jumat"],iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const JM=n=>()=>{const r=[],d=new Date(2027,0,1);while(d.getDay()!==5)d.setDate(d.getDate()+1);while(d.getFullYear()===2027){r.push([iso(d),...Array(n).fill("")]);d.setDate(d.getDate()+7)}return r};
+const JM=n=>()=>{const r=[],d=new Date(2026,6,1),e=new Date(2027,5,30);while(d.getDay()!==5)d.setDate(d.getDate()+1);while(d<=e){r.push([iso(d),...Array(n).fill("")]);d.setDate(d.getDate()+7)}return r};
 const HRI=n=>()=>HR.map(h=>[h,...Array(n).fill("")]),BR=(n,k,l)=>()=>Array.from({length:n},(_,i)=>[l?l+" "+(i+1):"",...Array(k).fill("")]);
 const LST=(a,k)=>()=>a.map(x=>[x,...Array(k).fill("")]);
 const FASE=["Fase A (Kelas 1-2)","Fase B (Kelas 3-4)","Fase C (Kelas 5-6)"];
 const sn=j=>j.replace(/[\\\/?*\[\]:]/g,"").slice(0,31);
+const PEND=["Kelas 1","Kelas 2","Kelas 3","Kelas 4","Kelas 5","Kelas 6","Ismuba & TT","Karyawan"];
 const FORM={
 "Ketua":{narasi:"Sebagai Ketua, Anda mengoordinasikan perencanaan, pelaksanaan, dan evaluasi seluruh program keislaman dan kemuhammadiyahan di sekolah. Formulir ini membantu mencatat evaluasi tiap bidang dan kelengkapan dokumen tim.",
  t:[{j:"Evaluasi Triwulan per Bidang",k:["Bidang","Capaian Utama","Kendala","Tindak Lanjut"],r:LST(BIDANG.map(SH),3),n:"Isi setiap triwulan setelah rapat evaluasi."},{j:"Jadwal Rapat Koordinasi",k:["Tanggal","Agenda","Tempat","Keterangan"],r:BR(6,3)}],
@@ -434,19 +414,29 @@ const FORM={
  t:[{j:"Jadwal Ekstrakurikuler Wajib",k:["Ekstrakurikuler","Hari","Jam","Pembina","Fase / Kelas","Tempat"],r:LST(["Hizbul Wathan","Tapak Suci","IPM"],5)},{j:"Agenda Perkaderan & Lomba",k:["Kegiatan","Tanggal","Penanggung Jawab","Peserta","Keterangan"],r:BR(8,4)},{j:"Daftar Kader Perkaderan",k:["Nama Murid","Kelas","Ortom","Kegiatan Diikuti","Keterangan"],r:BR(15,4)}],
  ck:["Penetapan pembina tiap ekstrakurikuler","Daftar anggota IPM, HW, dan Tapak Suci","Program latihan tahunan","Seragam dan atribut","Agenda lomba dan perkemahan","Izin dan administrasi kegiatan","Dokumentasi kegiatan"]},
 "Bidang Pembinaan Ibadah & Tahfidz":{narasi:"Bidang ini mengatur pembiasaan ibadah harian (salat Dhuha, salat Dhuhur/Ashar berjamaah, kultum siswa dan guru, tadarus pagi), mengelola program BTQ dan tahfidz (Juz 'Amma atau surat pilihan), serta mengoordinasikan keputrian saat salat Jumat. Isilah nama petugas pada setiap jadwal di bawah.",
- t:[{j:"Jadwal Pendamping Dhuha",k:["Hari","Fase A (Kelas 1-2)","Fase B (Kelas 3-4)","Fase C (Kelas 5-6)"],r:HRI(3),n:"Tulis nama guru pendamping pada tiap fase."},{j:"Jadwal Pendamping Tadarus Pagi",k:["Hari","Fase A (Kelas 1-2)","Fase B (Kelas 3-4)","Fase C (Kelas 5-6)"],r:HRI(3)},{j:"Jadwal Imam Salat",k:["Hari","Imam Dhuha (Ustadz/ah)","Imam Dhuhur","Imam Ashar"],r:HRI(3)},{j:"Adzan & Kultum Anak Fase C",k:["Hari","Muadzin Dhuhur (anak)","Muadzin Ashar (anak)","Pengisi Kultum (anak)","Kelas","Tema Kultum","Pengisi Kultum Guru"],r:HRI(6),n:"Khusus anak Fase C."},{j:"Jadwal Keputrian Jumat",k:["Tanggal Jumat","Pengisi (Guru Putri)","Tema / Materi","Keterangan"],r:JM(3),n:"Diisi oleh guru setiap Jumat saat salat Jumat berlangsung."},{j:"Jadwal Khatib Jumat",k:["Tanggal Jumat","Khatib (Guru Putra)","Imam","Muadzin","Tema Khutbah"],r:JM(4)},{j:"Pembina Setelah Salat Jumat",k:["Tanggal Jumat","Pembina (Guru Putra)","Kegiatan / Materi"],r:JM(2)},{j:"Kelompok BTQ & Tahfidz",k:["Kelompok","Pembimbing","Jumlah Murid","Target (Iqra/Tahsin/Juz 'Amma)","Hari dan Jam"],r:BR(8,4,"Kelompok")}],
+ t:[{j:"Jadwal Pendamping Dhuha",k:["Hari","Fase","Pendamping 1","Pendamping 2","Imam"],r:()=>HR.flatMap(h=>["Fase A","Fase B","Fase C"].map(f=>[h,f,"","",""])),x:["Tempat Dhuha","Ketentuan Dhuha"],n:"Satu baris untuk satu hari dan fase. Beberapa nama dalam satu kolom dipisah koma."},
+ {j:"Tempat Dhuha",h:1,k:["Fase","Tempat"],r:()=>[["Fase A","Depan Aula"],["Fase B","Depan kelas 3"],["Fase C","Musholla"]]},
+ {j:"Ketentuan Dhuha",h:1,k:["Ketentuan"],r:()=>[["Ustadz/ustadzah yang menjadi imam dan membimbing bacaan sholat dhuha standby pukul 06.45"],["Petugas pendamping adalah mengkondisikan anak-anak dalam membentuk shaf dan saat sholat dibantu dengan walikelas pukul 06.35"],["Shalat dhuha dimulai pukul 06.50"],["Walikelas yang tidak terjadwal pada hari tersebut karena piket menyambut siswa, langsung ikut mengkondisikan siswa setelah piket"],["Jika berhalangan mendampingi, wajib mencari pengganti dan mengganti pada hari yang lain"]]},
+ {j:"Jadwal Khotib & Muadzin",k:["Tanggal Jumat","Khotib","Muadzin (Siswa & Kelas)"],r:JM(2),x:["Ketentuan Khotib"],n:"Satu baris untuk satu hari Jumat. Kosongkan baris yang libur."},
+ {j:"Ketentuan Khotib",h:1,k:["Ketentuan"],r:()=>[["Khutbah dimulai pukul 11.55, dimohon khotib sudah siap 10 menit sebelumnya."],["Khotib sekaligus imam sholat Jumat."],["Jika pada hari tersebut tidak ada kegiatan sholat Jumat di sekolah maka yang terjadwal otomatis bertugas pada Jumat berikutnya."],["Bila yang bertugas khotib berhalangan, harap segera konfirmasi ke pengurus yang ditunjuk."]]},
+ {j:"Jadwal Imam & Kultum Putri",k:["Tanggal Jumat","Imam","Kultum","Materi","Pendamping"],r:()=>JM(4)().map((r,i)=>{r[4]=PEND[i%8];return r}),n:"Salat Dzuhur putri hari Jumat. Kolom Pendamping sudah berputar Kelas 1-6, Ismuba & TT, Karyawan; boleh diubah."},
+ {j:"Jadwal Pendamping Tadarus Pagi",k:["Hari","Fase A (Kelas 1-2)","Fase B (Kelas 3-4)","Fase C (Kelas 5-6)"],r:HRI(3)},
+ {j:"Adzan & Kultum Anak Fase C",k:["Hari","Muadzin Dhuhur (anak)","Muadzin Ashar (anak)","Pengisi Kultum (anak)","Kelas","Tema Kultum","Pengisi Kultum Guru"],r:HRI(6),n:"Khusus anak Fase C."},
+ {j:"Pembina Setelah Salat Jumat",k:["Tanggal Jumat","Pembina (Guru Putra)","Kegiatan / Materi"],r:JM(2)},
+ {j:"Kelompok BTQ & Tahfidz",k:["Kelompok","Pembimbing","Jumlah Murid","Target (Iqra/Tahsin/Juz 'Amma)","Hari dan Jam"],r:BR(8,4,"Kelompok")}],
  ck:["Jadwal pembiasaan ibadah harian tersusun","Penunjukan pendamping Dhuha dan tadarus tiap fase","Daftar kelompok BTQ dan hasil asesmen awal baca Al-Qur'an","Target dan kurikulum tahfidz","Format penilaian tahsin dan tahfidz","Daftar hadir jamaah dan presensi ibadah","Buku penghubung ibadah siswa","Dokumentasi kegiatan ibadah","Laporan bulanan bidang"]},
 "Bidang Boarding & Madin":{narasi:"Bidang ini menyelenggarakan pendidikan boarding serta membina karakter, ibadah, dan kehidupan sehari-hari siswa/santri di luar jam sekolah, dan merancang silabus, jadwal pelajaran, serta jenjang kelas (ula/wustha/ulya) untuk mata pelajaran madin.",
  t:[{j:"Jadwal Harian Boarding",k:["Waktu","Kegiatan","Pendamping / Musyrif","Keterangan"],r:LST(["Subuh","Pagi","Siang","Ashar","Maghrib","Isya","Malam"],3),n:"Isi kegiatan dan pendamping tiap waktu."},{j:"Jadwal Madin",k:["Jenjang (Ula/Wustha/Ulya)","Hari","Jam","Mata Pelajaran","Guru"],r:()=>["Ula","Wustha","Ulya"].flatMap(j=>[1,2,3].map(()=>[j,"","","",""]))},{j:"Pembagian Kamar & Musyrif",k:["Kamar","Musyrif / Musyrifah","Jumlah Santri","Keterangan"],r:BR(8,3,"Kamar")}],
  ck:["Silabus Madin tiap jenjang","Jadwal pelajaran Madin","Penetapan jenjang kelas (ula/wustha/ulya)","Tata tertib boarding","Daftar musyrif/musyrifah","Izin dan persetujuan orang tua","Sarana dan prasarana boarding"]}};
 const cekList=b=>{const s=(D.formulir.find(x=>x.bidang===b)||{}).checklist;return s&&s.length?s:FORM[b].ck.map(item=>({item,status:"Belum",ket:"",pj:""}))};
-const rowsOf=(b,i)=>{const T=((D.formulir.find(x=>x.bidang===b)||{}).tabel||{})["t"+i];return T?JSON.parse(T.data):FORM[b].t[i].r()};
+const savedT=(b,i)=>{const T=((D.formulir.find(x=>x.bidang===b)||{}).tabel||{})["t"+i];return T&&JSON.stringify(T.kolom)===JSON.stringify(FORM[b].t[i].k)?T:null};
+const rowsOf=(b,i)=>{const T=savedT(b,i);return T?JSON.parse(T.data):FORM[b].t[i].r()};
 function setCk(b,i,v){db.collection("formulir").doc("f"+JAB.indexOf(b)).set({bidang:b,checklist:cekList(b).map((c,k)=>k===i?{...c,status:v}:c)},{merge:true}).catch(err)}
 function blokForm(b){const F=FORM[b],fm=D.formulir.find(x=>x.bidang===b)||{},ck=cekList(b),sd=ck.filter(c=>c.status==="Sudah").length;
   return `<div class="sec"><h2>Formulir &amp; Jadwal</h2></div>
   <div class="card"><p style="margin-top:0">Formulir berisi uraian tugas, tabel jadwal yang perlu diisi, rencana program, dan daftar kelengkapan dokumen. <b>Dua cara mengisi:</b> (1) <b>langsung di aplikasi</b> lewat tombol <i>Isi langsung</i> pada tiap tabel di bawah, atau (2) unduh formulir Excel, isi, lalu unggah kembali. Versi Word untuk dicetak.</p>
   <div class="row"><button class="b" onclick="formExcel('${esc(b)}')">Unduh Formulir Excel</button><button class="b o" onclick="formWord('${esc(b)}')">Unduh Formulir Word</button><label class="b gold">Unggah Formulir Excel<input type="file" accept=".xlsx,.xls" hidden onchange="impor(this)"></label></div>${fm.diubah?`<p class="muted" style="margin:.6rem 0 0">Terakhir diunggah oleh ${esc(fm.diubah.oleh)} · ${fd(fm.diubah.tgl)}</p>`:""}</div>
-  ${F.t.map((t,i)=>{const T=(fm.tabel||{})["t"+i];return `<div class="card"><div class="row"><h3 class="grow">${esc(t.j)}</h3><button class="b ${T?"o":""} sm" onclick="bukaTab('${esc(b)}',${i})">${T?"Ubah":"Isi langsung"}</button></div>${t.n?`<p class="muted" style="margin:.1rem 0 .5rem">${esc(t.n)}</p>`:""}${T?`<div style="overflow-x:auto"><table><tr>${T.kolom.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${JSON.parse(T.data).filter(r=>r.some(c=>c)).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`:'<p class="muted" style="margin:0">Belum diisi. Unduh formulir, isi, lalu unggah.</p>'}</div>`}).join("")}
+  ${F.t.map((t,i)=>{if(t.h)return"";const T=savedT(b,i),V=b===IB&&VIEW[t.j];return `<div class="card"><div class="row"><h3 class="grow">${esc(t.j)}</h3>${(t.x||[]).map(x=>`<button class="b o sm" onclick="bukaTab('${esc(b)}',${F.t.findIndex(y=>y.j===x)})">${esc(x.split(" ")[0])}</button>`).join("")}${V?`<button class="b o sm" onclick="cetakJ('${JK[t.j]}')">Cetak</button>`:""}<button class="b ${T?"o":""} sm" onclick="bukaTab('${esc(b)}',${i})">${T?"Ubah":"Isi langsung"}</button></div>${t.n?`<p class="muted" style="margin:.1rem 0 .5rem">${esc(t.n)}</p>`:""}${V?V():T?`<div style="overflow-x:auto"><table><tr>${T.kolom.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${JSON.parse(T.data).filter(r=>r.some(c=>c)).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`:'<p class="muted" style="margin:0">Belum diisi. Unduh formulir, isi, lalu unggah, atau isi langsung.</p>'}</div>`}).join("")}
   <div class="card"><h3>Checklist Dokumen</h3>${bar("Lengkap",sd,ck.length,"#2E7D6B",sd+"/"+ck.length)}${ck.map((c,i)=>`<div class="item"><div class="row"><span class="grow">${esc(c.item)}</span><select style="width:auto" onchange="setCk('${esc(b)}',${i},this.value)">${["Belum","Perlu dicari","Sudah"].map(x=>`<option ${x===c.status?"selected":""}>${x}</option>`).join("")}</select><button class="b o sm" onclick="infoCk('${esc(b)}',${i})">Catatan</button><button class="b r sm" onclick="hapusCk('${esc(b)}',${i})">×</button></div>${c.ket||c.pj?`<div class="muted">${esc(c.ket||"")}${c.pj?" · PJ: "+esc(c.pj):""}</div>`:""}</div>`).join("")}<button class="b o sm" style="margin-top:.7rem" onclick="tambahCk('${esc(b)}')">+ Tambah dokumen</button></div>`}
 const wrapT=(t,n=105)=>{const o=[];let l="";String(t).split(" ").forEach(w=>{if((l+" "+w).trim().length>n){o.push(l);l=w}else l=(l+" "+w).trim()});if(l)o.push(l);return o};
 const fnm=(b,e)=>"Formulir-"+SH(b).replace(/[^A-Za-z0-9]+/g,"-").slice(0,30)+e;
@@ -486,6 +476,111 @@ function saveCk(b,ck){return db.collection("formulir").doc("f"+JAB.indexOf(b)).s
 function infoCk(b,i){const c=cekList(b)[i],k=prompt("Keterangan untuk:\n"+c.item,c.ket||"");if(k===null)return;const p=prompt("Penanggung jawab dokumen:",c.pj||"");if(p===null)return;saveCk(b,cekList(b).map((x,j)=>j===i?{...x,ket:k.trim(),pj:p.trim()}:x))}
 function hapusCk(b,i){if(confirm("Hapus item ini dari checklist?"))saveCk(b,cekList(b).filter((_,j)=>j!==i))}
 function tambahCk(b){const t=prompt("Nama dokumen / kelengkapan baru:");if(t&&t.trim())saveCk(b,cekList(b).concat({item:t.trim(),status:"Belum",ket:"",pj:""}))}
+
+
+/* ---- Jadwal ibadah (format sekolah) ---- */
+const SCH_CSS=`.sch{width:100%;border-collapse:separate;border-spacing:0;font-size:.9rem;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.sch th{background:var(--g);color:#fff;padding:.55rem .7rem;text-align:left;font-weight:600;font-size:.82rem;letter-spacing:.3px}.sch td{padding:.5rem .7rem;border-bottom:1px solid var(--line);vertical-align:middle}.sch tr:last-child td{border-bottom:0}
+.sch td.hr,.sch td.mo{background:#EAF2ED;font-weight:800;color:var(--g);border-right:1px solid var(--line)}.sch td.hr{width:105px}.sch td.mo{width:120px;text-align:center}
+.sch tr.now td{background:#FFF6D6}.sch tr.past td{opacity:.5}.sch .tg{display:inline-grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:var(--g);color:#fff;font-weight:800}
+.fase{display:inline-block;min-width:66px;text-align:center;border-radius:20px;padding:.1rem .6rem;font-weight:700;font-size:.76rem;color:#fff}.fA{background:#1B6E8C}.fB{background:#2E7D6B}.fC{background:#B8861B}
+.nm{display:inline-block;border-radius:6px;padding:0 .5rem;margin:.1rem .25rem .1rem 0;font-size:.84rem}.n1{background:#DDEBE2;color:#0B4F3A}.n2{background:#F3E6BE;color:#5c4a10}.im{font-weight:700;color:var(--g)}
+.tmp{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}.tmp div{flex:1;min-width:150px;background:#EAF2ED;border-left:4px solid var(--gold);border-radius:6px;padding:.4rem .7rem}.tmp b{display:block;font-size:.76rem;color:var(--mut)}
+.ketn{background:#F7FAF8;border:1px solid var(--line);border-radius:8px;padding:.6rem 1rem;margin-top:.8rem;font-size:.86rem}.ketn b{color:var(--g)}.ketn ol{margin:.3rem 0 0;padding-left:1.2rem}
+.kop{background:linear-gradient(135deg,#0B4F3A,#117A53);color:#fff;border-radius:10px;padding:.9rem 1.2rem;margin-bottom:1rem}.kop b{display:block;font-size:1.25rem;letter-spacing:.5px}.kop span{opacity:.9;font-size:.9rem}`;
+document.head.insertAdjacentHTML("beforeend","<style>"+SCH_CSS+"</style>");
+const IB="Bidang Pembinaan Ibadah & Tahfidz",WD=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],TA="Tahun Ajaran 2026/2027";
+const TI=j=>FORM[IB].t.findIndex(t=>t.j===j),IBR=j=>rowsOf(IB,TI(j)),TD=()=>iso(new Date());
+const dt=d=>new Date(d+"T00:00:00"),fdl=d=>d?WD[dt(d).getDay()].replace("Jumat","Jum'at")+", "+dt(d).getDate()+" "+BLN[dt(d).getMonth()]+" "+dt(d).getFullYear():"";
+const nm=(s,c)=>String(s||"").split(",").map(x=>x.trim()).filter(Boolean).map(x=>`<span class="nm ${c}">${esc(x)}</span>`).join("");
+const kos=h=>`<p class="muted" style="margin:.2rem 0">${h}</p>`;
+const ketn=j=>{const R=IBR(j).map(r=>r[0]).filter(Boolean);return R.length?`<div class="ketn"><b>Ketentuan</b><ol>${R.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""};
+function vDhuha(pr){const R=IBR("Jadwal Pendamping Dhuha");
+  if(!R.some(r=>r[2]||r[3]||r[4]))return kos("Belum diisi. Klik Isi / ubah untuk mengisi jadwal.");
+  const days=[...new Set(R.map(r=>r[0]))],today=WD[new Date().getDay()];
+  const body=days.map(d=>{const L=R.filter(r=>r[0]===d);return L.map((r,i)=>`<tr class="${!pr&&d===today?"now":""}">${i?"":`<td class="hr" rowspan="${L.length}">${esc(d)}</td>`}<td><span class="fase f${esc((r[1]||"").slice(-1))}">${esc(r[1])}</span></td><td>${nm(r[2],"n1")}${nm(r[3],"n2")}</td><td class="im">${esc(r[4])||"-"}</td></tr>`).join("")}).join("");
+  const T=IBR("Tempat Dhuha").filter(r=>r[0]||r[1]);
+  return `<table class="sch"><tr><th>Hari</th><th>Fase</th><th>Pendamping</th><th>Imam</th></tr>${body}</table>${T.length?`<div class="tmp">${T.map(r=>`<div><b>Tempat ${esc(r[0])}</b>${esc(r[1])||"-"}</div>`).join("")}</div>`:""}${ketn("Ketentuan Dhuha")}`}
+function vKhotib(pr){const R=IBR("Jadwal Khotib & Muadzin").filter(r=>r[1]||r[2]);
+  if(!R.length)return kos("Belum diisi. Klik Isi / ubah untuk mengisi jadwal.");
+  const td=TD(),nx=pr?"":(R.find(r=>r[0]>=td)||[])[0];let no=0;
+  const body=[...new Set(R.map(r=>r[0].slice(0,7)))].map(m=>{const L=R.filter(r=>r[0].slice(0,7)===m);return L.map((r,i)=>{no++;return `<tr class="${r[0]===nx?"now":!pr&&r[0]<td?"past":""}"><td>${no}</td>${i?"":`<td class="mo" rowspan="${L.length}">${BLN[+m.slice(5)-1]}<br><span class="muted">${m.slice(0,4)}</span></td>`}<td><span class="tg">${+r[0].slice(8)}</span></td><td class="im">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`}).join("")}).join("");
+  return `<table class="sch"><tr><th>No</th><th>Bulan</th><th>Tanggal</th><th>Khotib</th><th>Muadzin</th></tr>${body}</table>${ketn("Ketentuan Khotib")}`}
+function vImam(pr){const R=IBR("Jadwal Imam & Kultum Putri").filter(r=>r[1]||r[2]||r[3]);
+  if(!R.length)return kos("Belum diisi. Klik Isi / ubah untuk mengisi jadwal.");
+  const td=TD(),nx=pr?"":(R.find(r=>r[0]>=td)||[])[0];
+  return `<table class="sch"><tr><th>No</th><th>Hari, Tanggal</th><th>Imam</th><th>Kultum</th><th>Materi</th><th>Pendamping</th></tr>${R.map((r,i)=>`<tr class="${r[0]===nx?"now":!pr&&r[0]<td?"past":""}"><td>${i+1}</td><td>${fdl(r[0])}</td><td class="im">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`).join("")}</table>`}
+const VIEW={"Jadwal Pendamping Dhuha":vDhuha,"Jadwal Khotib & Muadzin":vKhotib,"Jadwal Imam & Kultum Putri":vImam},JK={"Jadwal Pendamping Dhuha":"dhuha","Jadwal Khotib & Muadzin":"khotib","Jadwal Imam & Kultum Putri":"imam"};
+const JT=[["dhuha","Pendamping Dhuha","Jadwal Pendamping Dhuha",vDhuha],["khotib","Khotib & Muadzin","Jadwal Khotib & Muadzin",vKhotib],["imam","Imam & Kultum Putri","Jadwal Imam & Kultum Putri",vImam]];
+let jt="dhuha";
+function rJadwal(){const T=JT.find(x=>x[0]===jt)||JT[0],i=TI(T[2]);
+  return `<div class="sec"><h2>Jadwal Ibadah</h2></div><div class="row" style="margin-bottom:.8rem">${JT.map(x=>`<button class="b ${x[0]===T[0]?"":"o"}" onclick="jt='${x[0]}';draw()">${x[1]}</button>`).join("")}</div>
+  <div class="card"><div class="row" style="margin-bottom:.8rem"><h3 class="grow" style="margin:0">${T[2]}</h3><button class="b o sm" onclick="cetakJ('${T[0]}')">Cetak / PDF</button><button class="b o sm" onclick="bagiJ('${T[0]}')">Bagikan WhatsApp</button>${T[0]==="dhuha"?`<button class="b o sm" onclick="bukaTab(IB,${TI("Tempat Dhuha")})">Tempat</button><button class="b o sm" onclick="bukaTab(IB,${TI("Ketentuan Dhuha")})">Ketentuan</button>`:T[0]==="khotib"?`<button class="b o sm" onclick="bukaTab(IB,${TI("Ketentuan Khotib")})">Ketentuan</button>`:""}<button class="b sm" onclick="bukaTab(IB,${i})">Isi / ubah</button></div>${T[3]()}</div>`}
+function jadwalBeranda(){
+  const td=TD(),w=new Date().getDay(),ok=w>=1&&w<=5,hari=ok?WD[w]:"Senin",R=IBR("Jadwal Pendamping Dhuha").filter(r=>r[0]===hari&&(r[2]||r[3]||r[4]));
+  const kh=IBR("Jadwal Khotib & Muadzin").find(r=>r[0]>=td&&(r[1]||r[2])),im=IBR("Jadwal Imam & Kultum Putri").find(r=>r[0]>=td&&(r[1]||r[2]||r[3]));
+  return `<div class="sec"><h2>Jadwal Ibadah</h2></div><div class="grid">
+  <div class="card"><h3>Dhuha ${ok?"hari ini":"pekan depan"} · ${hari}</h3>${R.length?R.map(r=>`<div class="item"><span class="fase f${esc((r[1]||"").slice(-1))}">${esc(r[1])}</span> <b>Imam: ${esc(r[4])||"-"}</b><div>${nm(r[2],"n1")}${nm(r[3],"n2")}</div></div>`).join(""):kos("Belum ada data jadwal Dhuha.")}</div>
+  <div class="card"><h3>Jum'at terdekat</h3>${kh||im?`${kh?`<b>${fdl(kh[0])}</b><p style="margin:.3rem 0 0">Khotib: <b>${esc(kh[1])||"-"}</b><br>Muadzin: ${esc(kh[2])||"-"}</p>`:""}${im?`<p style="margin:.7rem 0 0"><span class="tag">Putri</span> <b>${fdl(im[0])}</b><br>Imam: <b>${esc(im[1])||"-"}</b><br>Kultum: ${esc(im[2])||"-"} · ${esc(im[3])||"-"}<br>Pendamping: ${esc(im[4])||"-"}</p>`:""}`:kos("Belum ada data jadwal Jum'at.")}</div></div>
+  <div class="row" style="margin-top:.8rem"><button class="b o" onclick="jt='dhuha';tab('jadwal')">Lihat jadwal lengkap</button></div>`}
+const PRC=":root{--g:#0B4F3A;--line:#C9D6CE;--mut:#587064;--gold:#C8A24A}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Inter,'Segoe UI',Arial,sans-serif;margin:16px;color:#12261D}@page{size:A4 landscape;margin:10mm}.pb{page-break-before:always}h3{color:#0B4F3A;margin:14px 0 6px}.sch{font-size:11px}.sch td,.sch th{padding:2px 8px}.sch .tg{min-width:21px;height:21px;font-size:10px}.fase{min-width:52px;padding:0 .4rem;font-size:9.5px}.kop{padding:7px 14px;margin-bottom:8px}.kop b{font-size:17px}.kop span{font-size:11px}.nm{font-size:10px;padding:0 .3rem;margin:0 .2rem 0 0}.ketn{font-size:10.5px;margin-top:6px;padding:4px 10px}.tmp{margin:6px 0}.tmp div{padding:2px 8px}";
+function printDoc(title,body){const w=window.open("","_blank");w.document.write(`<title>${esc(title)}</title><style>${SCH_CSS}${PRC}</style><body>${body}</body>`);w.document.close();setTimeout(()=>w.print(),500)}
+const kop=(t,s)=>`<div class="kop"><b>${t}</b><span>${s}</span></div>`;
+const TTD=()=>`<table style="width:100%;margin-top:30px;text-align:center"><tr><td>Mengetahui,<br>Kepala Sekolah<br><br><br><br>(..................)</td><td>Wonosari, ........ 2027<br>Ketua Tim AIK<br><br><br><br>(${esc(S["Ketua"]||"..................")})</td></tr></table>`;
+const JJ={dhuha:["JADWAL PENDAMPING SALAT DHUHA",vDhuha],khotib:["JADWAL KHOTIB DAN MUADZIN SALAT JUMAT",vKhotib],imam:["JADWAL IMAM DAN KULTUM SALAT DZUHUR PUTRI",vImam]};
+function cetakJ(k){const J=JJ[k];printDoc(J[0],kop(J[0],"SD Muhammadiyah Al Mujahidin · "+TA)+J[1](true)+TTD())}
+function bagiJ(k){const td=TD();let t="";
+  if(k==="dhuha"){const R=IBR("Jadwal Pendamping Dhuha");t="*Jadwal Pendamping Salat Dhuha*\nSD Muhammadiyah Al Mujahidin\n\n"+[...new Set(R.map(r=>r[0]))].map(h=>"*"+h+"*\n"+R.filter(r=>r[0]===h).map(r=>`${r[1]}: ${[r[2],r[3]].filter(Boolean).join(" & ")||"-"} (Imam: ${r[4]||"-"})`).join("\n")).join("\n\n")}
+  if(k==="khotib")t="*Jadwal Khotib & Muadzin*\nSD Muhammadiyah Al Mujahidin\n\n"+IBR("Jadwal Khotib & Muadzin").filter(r=>r[0]>=td&&(r[1]||r[2])).slice(0,6).map(r=>`${fdl(r[0])}\nKhotib: ${r[1]||"-"}\nMuadzin: ${r[2]||"-"}`).join("\n\n");
+  if(k==="imam")t="*Jadwal Imam & Kultum Putri*\nSD Muhammadiyah Al Mujahidin\n\n"+IBR("Jadwal Imam & Kultum Putri").filter(r=>r[0]>=td&&(r[1]||r[2])).slice(0,6).map(r=>`${fdl(r[0])}\nImam: ${r[1]||"-"}\nKultum: ${r[2]||"-"} (${r[3]||"-"})\nPendamping: ${r[4]||"-"}`).join("\n\n");
+  window.open("https://wa.me/?text="+encodeURIComponent(t))}
+
+/* ---- Paket laporan: cetak/PDF dan PowerPoint ---- */
+const inc={tim:true,prog:true,dhuha:true,khotib:true,imam:true,ck:false,msk:false};
+const htTim=()=>kop("SUSUNAN TIM KERJA AIK","SD Muhammadiyah Al Mujahidin · 2027")+`<table class="sch"><tr><th>Jabatan</th><th>Fokus utama</th><th>Nama</th></tr>${JAB.map(j=>`<tr><td class="im">${esc(SH(j))}</td><td>${esc(TUGAS[j].fokus)}</td><td>${esc(S[j]||"")}</td></tr>`).join("")}</table>`;
+const htProg=()=>kop("PROGRAM KERJA PER BIDANG",(lap?"Hanya program yang sudah divalidasi":"Seluruh program")+" · 2027")+BIDANG.filter(b=>LP().some(p=>p.bidang===b)).map(b=>`<h3>${esc(b)}</h3><table class="sch"><tr><th>Program</th><th>Tujuan</th><th>Waktu</th><th>Anggaran</th><th>Indikator</th><th>PJ</th></tr>${LP().filter(p=>p.bidang===b).map(p=>`<tr><td><b>${esc(p.nama)}</b><br>${esc(p.uraian)}</td><td>${esc(p.tujuan)}</td><td>${fd(p.mulai)} – ${fd(p.selesai)}</td><td>${p.anggaran?rp(p.anggaran):"-"}</td><td>${esc(p.indikator)}</td><td>${esc(p.pj)}</td></tr>`).join("")}</table>`).join("");
+const htCk=()=>kop("KELENGKAPAN DOKUMEN PER BIDANG","Checklist dokumen")+`<table class="sch"><tr><th>Bidang</th><th>Lengkap</th><th>Masih perlu dicari</th></tr>${JAB.map(b=>{const c=cekList(b);return `<tr><td class="im">${esc(SH(b))}</td><td>${c.filter(x=>x.status==="Sudah").length}/${c.length}</td><td>${c.filter(x=>x.status!=="Sudah").map(x=>esc(x.item)).join("; ")||"-"}</td></tr>`}).join("")}</table>`;
+const htMsk=()=>kop("MASUKAN WARGA SEKOLAH","Untuk bahan pertimbangan program")+`<table class="sch"><tr><th>Tentang</th><th>Masukan</th><th>Dari</th></tr>${D.masukan.map(m=>`<tr><td>${esc(m.programNama||"Usulan program baru / umum")}</td><td>${esc(m.teks)}</td><td>${esc(m.nama||"Anonim")} · ${esc(m.asal||"")}</td></tr>`).join("")||'<tr><td colspan="3">Belum ada masukan.</td></tr>'}</table>`;
+function pdf(){const sec=[];
+  if(inc.tim)sec.push(htTim());if(inc.prog)sec.push(htProg());
+  ["dhuha","khotib","imam"].forEach(k=>{if(inc[k])sec.push(kop(JJ[k][0],"SD Muhammadiyah Al Mujahidin · "+TA)+JJ[k][1](true))});
+  if(inc.ck)sec.push(htCk());if(inc.msk)sec.push(htMsk());
+  if(!sec.length)return alert("Pilih minimal satu isi paket.");
+  printDoc("Laporan Tim AIK 2027",`<div style="text-align:center;margin-bottom:12px"><h2 style="margin:0;color:#0B4F3A">LAPORAN PROGRAM &amp; JADWAL TIM AL-ISLAM DAN KEMUHAMMADIYAHAN</h2>SD Muhammadiyah Al Mujahidin · 2027</div>`+sec.map((x,i)=>`<div class="${i?"pb":""}">${x}</div>`).join("")+TTD())}
+function pptBuild(p){
+  p.layout="LAYOUT_WIDE";const G="0B4F3A",GO="C8A24A",LG="DDEBE2",FN="Calibri";
+  const base=(t,sub)=>{const s=p.addSlide();s.background={color:"FFFFFF"};s.addShape("rect",{x:0,y:0,w:13.33,h:1,fill:{color:G},line:{color:G}});s.addShape("rect",{x:0,y:1,w:13.33,h:.06,fill:{color:GO},line:{color:GO}});
+    s.addText(t,{x:.5,y:.12,w:9,h:.76,fontSize:24,bold:true,color:"FFFFFF",fontFace:FN,valign:"middle"});
+    if(sub)s.addText(sub,{x:8.4,y:.12,w:4.45,h:.76,fontSize:12,color:"E8C766",fontFace:FN,align:"right",valign:"middle"});
+    s.addText("AIK Management · SD Muhammadiyah Al Mujahidin",{x:.5,y:7.05,w:8,h:.3,fontSize:10,color:"6B7F74",fontFace:FN});return s};
+  const H=a=>a.map(t=>({text:t,options:{bold:true,color:"FFFFFF",fill:{color:G},valign:"middle"}})),C=(t,o={})=>({text:String(t??""),options:{valign:"middle",...o}});
+  const TB=(s,rows,w,fs,rh,y)=>s.addTable(rows,{x:.5,y:y||1.3,w:12.33,colW:w,fontSize:fs||12,fontFace:FN,border:{type:"solid",color:"C9D6CE",pt:.75},rowH:rh||.4});
+  const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o};
+  let s=p.addSlide();s.background={color:G};
+  s.addText("Program & Jadwal\nTim Kerja AIK 2027",{x:.8,y:1.3,w:11.5,h:2.2,fontSize:44,bold:true,color:"FFFFFF",fontFace:FN});
+  s.addShape("rect",{x:.8,y:3.65,w:2,h:.07,fill:{color:GO},line:{color:GO}});
+  s.addText("SD Muhammadiyah Al Mujahidin · "+TA,{x:.8,y:3.9,w:11.5,h:.6,fontSize:20,color:"E8C766",fontFace:FN});
+  s.addText("Disusun oleh Ketua Tim: "+(S["Ketua"]||"............................"),{x:.8,y:4.6,w:11.5,h:.5,fontSize:16,color:"FFFFFF",fontFace:FN});
+  if(inc.tim){s=base("Susunan Tim Kerja AIK","2027");TB(s,[H(["Jabatan","Fokus utama","Nama"])].concat(JAB.map(j=>[C(SH(j),{bold:true,color:G}),C(TUGAS[j].fokus),C(S[j]||"-")])),[3.3,5.6,3.43],12,.52)}
+  if(inc.prog)BIDANG.forEach(b=>{const L=LP().filter(x=>x.bidang===b);chunk(L,5).forEach((ch,ci,all)=>{s=base(SH(b),(S[b]?"PJ: "+S[b]:"")+(all.length>1?"  ("+(ci+1)+"/"+all.length+")":""));
+    TB(s,[H(["Program","Waktu","Anggaran","Indikator","PJ"])].concat(ch.map(x=>[{text:[{text:x.nama+"\n",options:{bold:true,color:G}},{text:x.tujuan||"",options:{fontSize:10,color:"587064"}}],options:{valign:"middle"}},C(fd(x.mulai)+" – "+fd(x.selesai)),C(x.anggaran?rp(x.anggaran):"-"),C(x.indikator||"-"),C(x.pj||"-")])),[4.4,2.2,1.6,2.7,1.43],11,.8)})});
+  if(inc.dhuha){const R=IBR("Jadwal Pendamping Dhuha");if(R.some(r=>r[2]||r[3]||r[4])){s=base("Jadwal Pendamping Salat Dhuha",TA);const rows=[H(["Hari","Fase","Pendamping","Imam"])];
+    [...new Set(R.map(r=>r[0]))].forEach(d=>{const L=R.filter(r=>r[0]===d);L.forEach((r,i)=>rows.push([...(i?[]:[C(d,{rowspan:L.length,bold:true,color:G,fill:{color:LG},align:"center"})]),C(r[1],{bold:true}),C([r[2],r[3]].filter(Boolean).join("   |   ")||"-"),C(r[4]||"-",{bold:true,color:G})]))});
+    TB(s,rows,[1.6,1.5,7.2,2.03],11,.33,1.25);
+    const T=IBR("Tempat Dhuha").filter(r=>r[0]||r[1]),K=IBR("Ketentuan Dhuha").map(r=>r[0]).filter(Boolean);s=base("Tempat & Ketentuan Salat Dhuha",TA);
+    T.forEach((r,i)=>{s.addShape("rect",{x:.5+i*4.15,y:1.4,w:3.95,h:1.1,fill:{color:LG},line:{color:GO,pt:1}});s.addText([{text:"Tempat "+r[0]+"\n",options:{fontSize:12,color:"587064"}},{text:r[1]||"-",options:{fontSize:22,bold:true,color:G}}],{x:.6+i*4.15,y:1.45,w:3.75,h:1,fontFace:FN,valign:"middle"})});
+    s.addText("Ketentuan",{x:.5,y:2.8,w:6,h:.5,fontSize:20,bold:true,color:G,fontFace:FN});
+    s.addText(K.map(x=>({text:x,options:{bullet:{type:"number"},breakLine:true}})),{x:.5,y:3.3,w:12.3,h:3.5,fontSize:16,fontFace:FN,valign:"top",paraSpaceAfter:8})}}
+  if(inc.khotib){const R=IBR("Jadwal Khotib & Muadzin").filter(r=>r[1]||r[2]);chunk(R,11).forEach((ch,ci,all)=>{s=base("Jadwal Khotib & Muadzin Salat Jumat",TA+(all.length>1?"  ("+(ci+1)+"/"+all.length+")":""));const rows=[H(["Bulan","Tanggal","Khotib","Muadzin"])];
+    [...new Set(ch.map(r=>r[0].slice(0,7)))].forEach(m=>{const L=ch.filter(r=>r[0].slice(0,7)===m);L.forEach((r,i)=>rows.push([...(i?[]:[C(BLN[+m.slice(5)-1]+" "+m.slice(0,4),{rowspan:L.length,bold:true,color:G,fill:{color:LG},align:"center"})]),C(+r[0].slice(8),{align:"center",bold:true}),C(r[1],{bold:true,color:G}),C(r[2])]))});
+    TB(s,rows,[2.3,1.5,4.7,3.83],12,.4)});
+    const K=IBR("Ketentuan Khotib").map(r=>r[0]).filter(Boolean);if(R.length&&K.length){s=base("Ketentuan Khotib & Muadzin",TA);s.addText(K.map(x=>({text:x,options:{bullet:{type:"number"},breakLine:true}})),{x:.5,y:1.5,w:12.3,h:4.5,fontSize:18,fontFace:FN,valign:"top",paraSpaceAfter:10})}}
+  if(inc.imam){const R=IBR("Jadwal Imam & Kultum Putri").filter(r=>r[1]||r[2]||r[3]);chunk(R,10).forEach((ch,ci,all)=>{s=base("Jadwal Imam & Kultum Salat Dzuhur Putri",TA+(all.length>1?"  ("+(ci+1)+"/"+all.length+")":""));
+    TB(s,[H(["Hari, Tanggal","Imam","Kultum","Materi","Pendamping"])].concat(ch.map(r=>[C(fdl(r[0])),C(r[1],{bold:true,color:G}),C(r[2]),C(r[3]),C(r[4])])),[3.1,2,2,3.5,1.73],12,.45)})}
+  if(inc.ck){s=base("Kelengkapan Dokumen per Bidang","Checklist");TB(s,[H(["Bidang","Lengkap","Masih perlu dicari"])].concat(JAB.map(b=>{const c=cekList(b);return [C(SH(b),{bold:true,color:G}),C(c.filter(x=>x.status==="Sudah").length+"/"+c.length,{align:"center"}),C(c.filter(x=>x.status!=="Sudah").map(x=>x.item).slice(0,3).join("; ")||"-",{fontSize:10})]})),[3.6,1.5,7.23],12,.5)}
+  if(inc.msk){s=base("Masukan Warga Sekolah","Bahan pertimbangan");TB(s,[H(["Tentang","Masukan","Dari"])].concat(D.masukan.slice(0,7).map(m=>[C(m.programNama||"Usulan baru / umum",{bold:true,color:G}),C(m.teks),C((m.nama||"Anonim")+" · "+(m.asal||""))])),[3.3,6.5,2.53],12,.6)}
+  s=p.addSlide();s.background={color:G};s.addText("Terima kasih",{x:.8,y:2.2,w:11.5,h:1.2,fontSize:48,bold:true,color:"FFFFFF",fontFace:FN});s.addShape("rect",{x:.8,y:3.5,w:2,h:.07,fill:{color:GO},line:{color:GO}});s.addText("Islam Berkemajuan · AIK SDAM",{x:.8,y:3.8,w:11.5,h:.6,fontSize:22,color:"E8C766",fontFace:FN})}
+function ppt(){const p=new PptxGenJS();pptBuild(p);p.writeFile({fileName:"Laporan-AIK-2027.pptx"})}
 
 /* ---- Mulai ---- */
 try{prof=JSON.parse(localStorage.getItem("aikMe"))}catch(e){}
