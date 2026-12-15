@@ -62,6 +62,32 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 .pn{position:relative;display:flex;gap:.6rem;align-items:center;justify-content:center;padding:.6rem}.pn button{background:#ffffff26;color:#fff;border:0;border-radius:8px;padding:.45rem 1rem;font-size:1.1rem;cursor:pointer}
 #dTab{width:min(1000px,96vw)}#tabGrid{max-height:60vh;overflow:auto}#tabGrid th{position:sticky;top:0}#tabGrid td{padding:2px}.gi{min-width:130px;padding:.35rem}
 [hidden]{display:none!important}footer{text-align:center;color:var(--mut);font-size:.8rem;padding:1rem}
+</style><style id="tema2">
+#v .stage{background:#0B3D2E;font-family:Calibri,"Plus Jakarta Sans",sans-serif}
+#v .stage:has(.sl:not(.mid):not(.wh)){background:#F6F2E8;color:#1E2B25}
+#v .stage:has(.sl:not(.mid)):before{opacity:.05}
+#v .stage:has(.mid):after{content:"";position:absolute;left:0;right:0;bottom:0;height:24px;background:#D9A62E}
+#v .stage .mid:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 80% 30%,rgba(217,166,46,.38) 0 170px,transparent 171px),radial-gradient(circle at 93% 66%,rgba(47,143,131,.5) 0 115px,transparent 116px),radial-gradient(circle at 70% 78%,rgba(19,111,79,.6) 0 80px,transparent 81px)}
+#v .stage .mid>*{position:relative;z-index:1}
+#v .stage .sl:not(.mid):not(.wh):before{content:"";position:absolute;left:0;top:0;bottom:0;width:16px;background:#0B3D2E}
+#v .stage .sl:not(.mid){padding-left:100px}
+#v .stage h1{font-family:Georgia,serif}
+#v .stage .sl:not(.mid) h2{font-family:Georgia,serif;color:#0B3D2E}
+#v .stage .sl:not(.mid) .bar{background:#D9A62E}
+#v .stage .cols{counter-reset:c}
+#v .stage .cd{counter-increment:c;background:#fff;border:1px solid #E6DFCB;color:#1E2B25;box-shadow:0 2px 8px rgba(11,61,46,.08)}
+#v .stage .cd:before{content:counter(c);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#136F4F;color:#fff;font-weight:800;font-size:22px;margin-bottom:14px}
+#v .stage .cd:nth-child(2):before{background:#8A6D1D}#v .stage .cd:nth-child(3):before{background:#2F8F83}#v .stage .cd:nth-child(4):before{background:#B8603B}
+#v .stage .cd:has(.num2):before{display:none}
+#v .stage .cd .t{color:#0B3D2E}#v .stage .cd .cs{color:#8A6D1D}
+#v .stage .num2{background:#136F4F;color:#fff}
+#v .stage .fl{color:#136F4F}
+#v .stage .ch{background:#136F4F;border:0;color:#fff}
+#v .stage .arw{color:#D9A62E}
+#v .stage .big{background:#0B3D2E;color:#fff}#v .stage .big b{color:#D9A62E}
+#v .stage .sl:not(.mid) ul{color:#1E2B25}
+#v .stage .sl:not(.mid) .foot,#v .stage .sl:not(.mid) .pg{color:#6B7F74;opacity:1}
+#v .stage .foot{left:100px}
 </style></head><body>
 <div id="app">
 <div class="top"><div class="in"><span class="brand">AIK&nbsp;2027</span><nav class="menu" id="menu"></nav><span class="who" id="who" onclick="gantiMe()"></span></div></div>
