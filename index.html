@@ -96,12 +96,13 @@ dialog{border:0;border-radius:12px;width:min(580px,94vw);padding:1.2rem}dialog::
 <dialog id="dTab"><h2 id="tabJ"></h2><p class="muted" id="tabN"></p><div id="tabGrid"></div>
 <div class="row" style="margin-top:1rem"><button class="b o" onclick="edAdd()">+ Tambah baris</button><span class="grow"></span><button class="b r" onclick="resetTab()">Kosongkan</button><button class="b" onclick="simpanTab()">Simpan</button><button class="b o" onclick="$('dTab').close()">Batal</button></div></dialog>
 <dialog id="dNama"><h2 id="nmJ"></h2><p class="muted">Tulis satu nama per baris. Jabatan yang dipegang dua orang atau lebih cukup diisi beberapa baris.</p><textarea id="nmT" style="min-height:150px"></textarea><div class="row" style="margin-top:1rem"><button class="b" onclick="simpanNama()">Simpan</button><button class="b o" onclick="$('dNama').close()">Batal</button></div></dialog>
+<dialog id="dCat"><h2 id="catJ">Catatan pembicara</h2><p class="muted">Tulis narasi yang akan Anda baca. Hanya terlihat oleh Anda di halaman Presentasi, tidak tampil di layar penonton.</p><textarea id="catT" style="min-height:260px"></textarea><div class="row" style="margin-top:1rem"><button class="b" onclick="simpanCat()">Simpan</button><button class="b o" onclick="resetCat()">Kembalikan bawaan</button><button class="b o" onclick="$('dCat').close()">Batal</button></div></dialog>
 <dialog id="dRap"><h2>Catat Rapat</h2><form onsubmit="return false">
 <label class="f">Tanggal</label><input type="date" id="nT"><label class="f">Judul rapat</label><input id="nJ" placeholder="Contoh: Rapat koordinasi program AIK"><label class="f">Yang hadir</label><input id="nH">
 <label class="f">Ringkasan hasil rapat</label><textarea id="nR"></textarea><label class="f">Tindak lanjut (satu baris satu tugas)</label><textarea id="nTL" placeholder="Nama PJ | Tugas | 2027-03-01"></textarea>
 <div class="row" style="margin-top:1rem"><button class="b" onclick="simpanRap()">Simpan</button><button class="b o" onclick="$('dRap').close()">Batal</button></div></form></dialog>
-<dialog id="dMsk"><h2>Masukan untuk Program</h2><form onsubmit="return false">
-<label class="f">Nama (boleh dikosongkan)</label><input id="mN"><label class="f">Asal</label><select id="mA"><option>Guru/Karyawan</option><option>Wali murid</option><option>Murid</option><option>Warga/Masyarakat</option><option>Lainnya</option></select>
+<dialog id="dMsk"><h2>Masukan untuk Program</h2><p class="muted" style="margin:.2rem 0">Nama tidak dicatat otomatis. Nama hanya tersimpan jika Anda menuliskannya sendiri.</p><form onsubmit="return false">
+<label class="f">Nama (kosongkan bila ingin anonim)</label><input id="mN"><label class="f">Asal</label><select id="mA"><option>Guru/Karyawan</option><option>Wali murid</option><option>Murid</option><option>Warga/Masyarakat</option><option>Lainnya</option></select>
 <label class="f">Masukan tentang</label><select id="mT"></select><label class="f">Isi masukan atau usulan</label><textarea id="mI"></textarea>
 <div class="row" style="margin-top:1rem"><button class="b" onclick="simpanMsk()">Kirim</button><button class="b o" onclick="$('dMsk').close()">Batal</button></div></form></dialog>
 
@@ -144,16 +145,17 @@ $("rBidang").innerHTML=opt(["Ketua"].concat(BIDANG,["Guru / Tamu"]));$("pBidang"
 $("pKolab").innerHTML=BIDANG.map(b=>`<label><input type="checkbox" value="${esc(b)}"> ${esc(SH(b))}</label>`).join("");
 
 /* ---- Data & navigasi ---- */
-const PG=[["beranda","Beranda"],["divisi","Divisi"],["struktur","Struktur"],["program","Program"],["kalender","Kalender"],["masukan","Masukan"],["ide","Ide"],["jadwal","Jadwal"],["rapat","Rapat"],["laporan","Laporan"]];
+const PG=[["beranda","Beranda"],["divisi","Divisi"],["struktur","Struktur"],["program","Program"],["kalender","Kalender"],["masukan","Masukan"],["ide","Ide"],["jadwal","Jadwal"],["rapat","Rapat"],["presentasi","Presentasi"],["laporan","Laporan"]];
 $("menu").innerHTML=PG.map(([k,v])=>`<button data-t="${k}" onclick="tab('${k}')">${v}</button>`).join("");
 Object.keys(D).forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({id:d.id,...d.data()}));
   if(c==="jadwal")D[c].sort((a,b)=>a.tgl>b.tgl?1:-1);if(c==="masukan")D[c].sort((a,b)=>(b.ts||0)-(a.ts||0));if(c==="notulen")D[c].sort((a,b)=>a.tgl<b.tgl?1:-1);
   if(c==="struktur"){S={};AN={};D[c].forEach(x=>{S[x.jab]=x.nama;AN[x.jab]=x.anggota&&x.anggota.length?x.anggota:(x.nama?[x.nama]:[])})}draw()},err));
 function tab(t){tabNow=t;if(t==="divisi")localStorage.setItem("aikRead","1");scrollTo(0,0);draw()}
 function draw(){
+  if(TAYANG)return drawTayang();
   document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("on",b.dataset.t===tabNow));
   $("hero").hidden=tabNow!=="beranda";
-  $("v").innerHTML=({beranda:rBeranda,divisi:rDivisi,struktur:rStruktur,program:rProgram,kalender:rKalender,masukan:rMasukan,ide:rIde,jadwal:rJadwal,rapat:rRapat,laporan:rLaporan})[tabNow]()}
+  $("v").innerHTML=({beranda:rBeranda,divisi:rDivisi,struktur:rStruktur,program:rProgram,kalender:rKalender,masukan:rMasukan,ide:rIde,jadwal:rJadwal,rapat:rRapat,presentasi:rPresentasi,laporan:rLaporan})[tabNow]();fit()}
 
 /* ---- Identitas ---- */
 function gantiMe(){$("rNama").value=prof&&prof.nama!=="Tamu"?prof.nama:"";$("rBidang").value=prof?prof.bidang:"Ketua";$("dMe").showModal()}
@@ -256,7 +258,7 @@ function rMasukan(){
   <div class="card">${D.masukan.map(m=>`<div class="item"><div class="row"><b class="grow">${esc(m.programNama||"Usulan program baru / umum")}</b>${isK()?`<button class="b r sm" onclick="hapus('masukan','${m.id}')">Hapus</button>`:""}</div><p style="margin:.2rem 0">${esc(m.teks)}</p><span class="muted">${esc(m.nama||"Anonim")} · ${esc(m.asal||"")} · ${fd(m.tgl)}</span></div>`).join("")||'<p class="muted">Belum ada masukan.</p>'}</div>`}
 function bukaMsk(id){
   $("mT").innerHTML='<option value="">Usulan program baru / umum</option>'+D.programs.map(p=>`<option value="${p.id}">${esc(p.nama)} — ${esc(SH(p.bidang))}</option>`).join("");
-  $("mT").value=id||"";$("mN").value=prof&&prof.nama!=="Tamu"?prof.nama:"";$("mI").value="";$("dMsk").showModal()}
+  $("mT").value=id||"";$("mN").value="";$("mI").value="";$("dMsk").showModal()}
 function simpanMsk(){if(!$("mI").value.trim())return alert("Isi masukan dulu.");
   const id=$("mT").value,p=D.programs.find(x=>x.id===id);
   db.collection("masukan").add({teks:$("mI").value.trim(),nama:$("mN").value.trim(),asal:$("mA").value,programId:id,programNama:p?p.nama:"",tgl:new Date().toISOString().slice(0,10),ts:Date.now()}).then(()=>$("dMsk").close()).catch(err)}
@@ -435,7 +437,19 @@ const FORM={
  t:[{j:"Jadwal Harian Boarding",k:["Waktu","Kegiatan","Pendamping / Musyrif","Keterangan"],r:LST(["Subuh","Pagi","Siang","Ashar","Maghrib","Isya","Malam"],3),n:"Isi kegiatan dan pendamping tiap waktu."},{j:"Jadwal Madin",k:["Jenjang (Ula/Wustha/Ulya)","Hari","Jam","Mata Pelajaran","Guru"],r:()=>["Ula","Wustha","Ulya"].flatMap(j=>[1,2,3].map(()=>[j,"","","",""]))},{j:"Pembagian Kamar & Musyrif",k:["Kamar","Musyrif / Musyrifah","Jumlah Santri","Keterangan"],r:BR(8,3,"Kamar")}],
  ck:["Silabus Madin tiap jenjang","Jadwal pelajaran Madin","Penetapan jenjang kelas (ula/wustha/ulya)","Tata tertib boarding","Daftar musyrif/musyrifah","Izin dan persetujuan orang tua","Sarana dan prasarana boarding"]}};
 const cekList=b=>{const s=(D.formulir.find(x=>x.bidang===b)||{}).checklist;return s&&s.length?s:FORM[b].ck.map(item=>({item,status:"Belum",ket:"",pj:""}))};
-const savedT=(b,i)=>{const T=((D.formulir.find(x=>x.bidang===b)||{}).tabel||{})["t"+i];return T&&JSON.stringify(T.kolom)===JSON.stringify(FORM[b].t[i].k)?T:null};
+const ALIAS={"Jadwal Khotib & Muadzin":"Jadwal Khatib Jumat"};
+function legacyConv(t,o){try{const old=JSON.parse(o.data),def=t.r();let n=0;
+  if(t.j==="Jadwal Pendamping Dhuha"&&o.kolom.length===4){def.forEach(r=>{const x=old.find(y=>y[0]===r[0]);if(x){const v=x[["Fase A","Fase B","Fase C"].indexOf(r[1])+1];if(v){r[2]=v;n++}}})}
+  else if(t.j==="Jadwal Khotib & Muadzin"&&o.kolom.length===5){def.forEach(r=>{const x=old.find(y=>y[0]===r[0]);if(x&&(x[1]||x[3])){r[1]=x[1]||"";r[2]=x[3]||"";n++}})}
+  else return null;
+  return n?{judul:t.j,kolom:t.k,data:JSON.stringify(def)}:null}catch(e){return null}}
+const savedT=(b,i)=>{const tb=((D.formulir.find(x=>x.bidang===b)||{}).tabel)||{},t=FORM[b].t[i],same=T=>T&&JSON.stringify(T.kolom)===JSON.stringify(t.k);
+  let T=tb["t"+i];if(same(T))return T;
+  T=Object.values(tb).find(x=>x&&x.judul===t.j&&same(x));if(T)return T;
+  const o=Object.values(tb).find(x=>x&&(x.judul===t.j||x.judul===ALIAS[t.j])&&x.kolom&&!same(x));return o?legacyConv(t,o):null};
+const legacyBlock=b=>{const tb=((D.formulir.find(x=>x.bidang===b)||{}).tabel)||{},L=Object.values(tb).filter(x=>x&&x.judul&&x.kolom&&!FORM[b].t.some(t=>t.j===x.judul&&JSON.stringify(t.k)===JSON.stringify(x.kolom)));
+  return L.length?`<details class="card"><summary style="cursor:pointer;font-weight:700">Arsip isian format lama (${L.length} tabel, tidak dihapus)</summary><p class="muted">Data ini tersimpan dari format sebelumnya. Salin ke tabel baru bila diperlukan.</p>${L.map(T=>`<h3>${esc(T.judul)}</h3><div style="overflow-x:auto"><table><tr>${T.kolom.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${JSON.parse(T.data).filter(r=>r.some(c=>c)).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`).join("")}</details>`:""};
+const jadwalLama=()=>D.jadwal.length?`<details class="card"><summary style="cursor:pointer;font-weight:700">Arsip jadwal lama (tanggal, imam, adzan, kultum) · ${D.jadwal.length} baris</summary><p class="muted">Data dari format sebelumnya, tidak dihapus.</p><table class="sch"><tr><th>Tanggal</th><th>Imam</th><th>Adzan</th><th>Kultum</th></tr>${D.jadwal.map(j=>`<tr><td>${esc(fdl(j.tgl)||j.tgl)}</td><td>${esc(j.imam)}</td><td>${esc(j.adzan)}</td><td>${esc(j.kultum)}</td></tr>`).join("")}</table></details>`:"";
 const rowsOf=(b,i)=>{const T=savedT(b,i);return T?JSON.parse(T.data):FORM[b].t[i].r()};
 function setCk(b,i,v){db.collection("formulir").doc("f"+JAB.indexOf(b)).set({bidang:b,checklist:cekList(b).map((c,k)=>k===i?{...c,status:v}:c)},{merge:true}).catch(err)}
 function blokForm(b){const F=FORM[b],fm=D.formulir.find(x=>x.bidang===b)||{},ck=cekList(b),sd=ck.filter(c=>c.status==="Sudah").length;
@@ -443,7 +457,7 @@ function blokForm(b){const F=FORM[b],fm=D.formulir.find(x=>x.bidang===b)||{},ck=
   <div class="card"><p style="margin-top:0">Formulir berisi uraian tugas, tabel jadwal yang perlu diisi, rencana program, dan daftar kelengkapan dokumen. <b>Dua cara mengisi:</b> (1) <b>langsung di aplikasi</b> lewat tombol <i>Isi langsung</i> pada tiap tabel di bawah, atau (2) unduh formulir Excel, isi, lalu unggah kembali. Versi Word untuk dicetak.</p>
   <div class="row"><button class="b" onclick="formExcel('${esc(b)}')">Unduh Formulir Excel</button><button class="b o" onclick="formWord('${esc(b)}')">Unduh Formulir Word</button><label class="b gold">Unggah Formulir Excel<input type="file" accept=".xlsx,.xls" hidden onchange="impor(this)"></label></div>${fm.diubah?`<p class="muted" style="margin:.6rem 0 0">Terakhir diunggah oleh ${esc(fm.diubah.oleh)} · ${fd(fm.diubah.tgl)}</p>`:""}</div>
   ${F.t.map((t,i)=>{if(t.h)return"";const T=savedT(b,i),V=b===IB&&VIEW[t.j];return `<div class="card"><div class="row"><h3 class="grow">${esc(t.j)}</h3>${(t.x||[]).map(x=>`<button class="b o sm" onclick="bukaTab('${esc(b)}',${F.t.findIndex(y=>y.j===x)})">${esc(x.split(" ")[0])}</button>`).join("")}${V?`<button class="b o sm" onclick="cetakJ('${JK[t.j]}')">Cetak</button>`:""}<button class="b ${T?"o":""} sm" onclick="bukaTab('${esc(b)}',${i})">${T?"Ubah":"Isi langsung"}</button></div>${t.n?`<p class="muted" style="margin:.1rem 0 .5rem">${esc(t.n)}</p>`:""}${V?V():T?`<div style="overflow-x:auto"><table><tr>${T.kolom.map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${JSON.parse(T.data).filter(r=>r.some(c=>c)).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`:'<p class="muted" style="margin:0">Belum diisi. Unduh formulir, isi, lalu unggah, atau isi langsung.</p>'}</div>`}).join("")}
-  <div class="card"><h3>Checklist Dokumen</h3>${bar("Lengkap",sd,ck.length,"#2E7D6B",sd+"/"+ck.length)}${ck.map((c,i)=>`<div class="item"><div class="row"><span class="grow">${esc(c.item)}</span><select style="width:auto" onchange="setCk('${esc(b)}',${i},this.value)">${["Belum","Perlu dicari","Sudah"].map(x=>`<option ${x===c.status?"selected":""}>${x}</option>`).join("")}</select><button class="b o sm" onclick="infoCk('${esc(b)}',${i})">Catatan</button><button class="b r sm" onclick="hapusCk('${esc(b)}',${i})">×</button></div>${c.ket||c.pj?`<div class="muted">${esc(c.ket||"")}${c.pj?" · PJ: "+esc(c.pj):""}</div>`:""}</div>`).join("")}<button class="b o sm" style="margin-top:.7rem" onclick="tambahCk('${esc(b)}')">+ Tambah dokumen</button></div>`}
+  ${legacyBlock(b)}<div class="card"><h3>Checklist Dokumen</h3>${bar("Lengkap",sd,ck.length,"#2E7D6B",sd+"/"+ck.length)}${ck.map((c,i)=>`<div class="item"><div class="row"><span class="grow">${esc(c.item)}</span><select style="width:auto" onchange="setCk('${esc(b)}',${i},this.value)">${["Belum","Perlu dicari","Sudah"].map(x=>`<option ${x===c.status?"selected":""}>${x}</option>`).join("")}</select><button class="b o sm" onclick="infoCk('${esc(b)}',${i})">Catatan</button><button class="b r sm" onclick="hapusCk('${esc(b)}',${i})">×</button></div>${c.ket||c.pj?`<div class="muted">${esc(c.ket||"")}${c.pj?" · PJ: "+esc(c.pj):""}</div>`:""}</div>`).join("")}<button class="b o sm" style="margin-top:.7rem" onclick="tambahCk('${esc(b)}')">+ Tambah dokumen</button></div>`}
 const wrapT=(t,n=105)=>{const o=[];let l="";String(t).split(" ").forEach(w=>{if((l+" "+w).trim().length>n){o.push(l);l=w}else l=(l+" "+w).trim()});if(l)o.push(l);return o};
 const fnm=(b,e)=>"Formulir-"+SH(b).replace(/[^A-Za-z0-9]+/g,"-").slice(0,30)+e;
 function formExcel(b){
@@ -493,7 +507,26 @@ const SCH_CSS=`.sch{width:100%;border-collapse:separate;border-spacing:0;font-si
 .nm{display:inline-block;border-radius:6px;padding:0 .5rem;margin:.1rem .25rem .1rem 0;font-size:.84rem}.n1{background:#DDEBE2;color:#0B4F3A}.n2{background:#F3E6BE;color:#5c4a10}.im{font-weight:700;color:var(--g)}
 .tmp{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}.tmp div{flex:1;min-width:150px;background:#EAF2ED;border-left:4px solid var(--gold);border-radius:6px;padding:.4rem .7rem}.tmp b{display:block;font-size:.76rem;color:var(--mut)}
 .ketn{background:#F7FAF8;border:1px solid var(--line);border-radius:8px;padding:.6rem 1rem;margin-top:.8rem;font-size:.86rem}.ketn b{color:var(--g)}.ketn ol{margin:.3rem 0 0;padding-left:1.2rem}
-.kop{background:linear-gradient(135deg,#0B4F3A,#117A53);color:#fff;border-radius:10px;padding:.9rem 1.2rem;margin-bottom:1rem}.kop b{display:block;font-size:1.25rem;letter-spacing:.5px}.kop span{opacity:.9;font-size:.9rem}.bg svg{width:100%;height:auto;display:block}.node .nmx{margin:.4rem 0;font-weight:600}`;
+.kop{background:linear-gradient(135deg,#0B4F3A,#117A53);color:#fff;border-radius:10px;padding:.9rem 1.2rem;margin-bottom:1rem}.kop b{display:block;font-size:1.25rem;letter-spacing:.5px}.kop span{opacity:.9;font-size:.9rem}.sw{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#06352A;box-shadow:0 4px 18px #0b4f3a30}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:radial-gradient(circle at 25% 20%,#127A55,#0B4F3A 55%,#06352A);color:#fff;overflow:hidden;line-height:1.35}
+.stage::before{content:"";position:absolute;inset:0;background:var(--pa);opacity:.12}
+.stage .sl{position:absolute;inset:0;padding:64px 84px 70px;display:flex;flex-direction:column}.stage .mid{justify-content:center}
+.stage h1{font-size:68px;line-height:1.08;margin:0;font-weight:800}.stage h2{font-size:44px;margin:0;font-weight:800;line-height:1.15}
+.stage .bar{width:110px;height:6px;background:#C8A24A;margin:20px 0 28px}.stage .ar2{font:700 40px Amiri,serif;color:#E8C766;margin-bottom:10px}
+.stage .sub{font-size:30px;color:#E8C766;max-width:980px}.stage .ln{font-size:20px;opacity:.85;margin-top:26px}
+.stage .cols{display:flex;gap:24px;flex:1;margin-bottom:22px;max-height:390px}.stage .cd{flex:1;background:#ffffff1c;border:1px solid #ffffff38;border-radius:18px;padding:24px;font-size:23px}
+.stage .cd .t{display:block;font-size:30px;color:#E8C766;font-weight:800;margin-bottom:6px;line-height:1.2}.stage .cd .cs{font-size:22px;font-weight:700;margin-bottom:10px}.stage .fl{font-size:25px;color:#F3E3A5;font-style:italic}
+.stage ul{list-style:none;padding:0;margin:0;font-size:32px;line-height:1.4}.stage li{padding-left:36px;position:relative;margin-bottom:16px}.stage li::before{content:"";position:absolute;left:0;top:15px;width:14px;height:14px;background:#E8C766;transform:rotate(45deg)}
+.stage .num2{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#C8A24A;color:#2a2008;font-weight:800;font-size:24px;margin-bottom:10px}
+.stage .dg{display:flex;align-items:center;gap:30px;flex:1;margin-bottom:20px}.stage .dl{display:flex;flex-direction:column;gap:18px;flex:1}.stage .ch{background:#ffffff1c;border:1px solid #ffffff38;border-radius:14px;padding:20px 24px;font-size:28px;font-weight:700}
+.stage .arw{font-size:64px;color:#E8C766}.stage .big{flex:1.1;background:linear-gradient(135deg,#C8A24A,#E8C766);color:#2a2008;border-radius:22px;padding:34px;font-size:26px}.stage .big b{display:block;font-size:44px;margin-bottom:8px;line-height:1.1}
+.stage .tg4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;flex:1;margin-bottom:10px}.stage .tl{border-radius:6px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.stage .tl b{font-size:56px;line-height:1;font-weight:800}.stage .tl span{font-size:24px;font-weight:700;line-height:1.2;position:relative;z-index:1}.stage .tl small{display:block;font-size:17px;font-weight:400;opacity:.9}.stage .tl::after{content:"";position:absolute;inset:0;background:var(--pa);opacity:.15}
+.stage .qt{font-size:46px;font-weight:800;line-height:1.2;margin-bottom:26px;color:#F3E3A5}.stage .wh{padding:0;background:#fff;align-items:center}.stage .wh svg{height:720px;width:auto;display:block}
+.stage .foot{position:absolute;left:84px;bottom:24px;font-size:15px;opacity:.7}.stage .pg{position:absolute;right:84px;bottom:24px;font-size:15px;opacity:.7}
+.pgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem;align-items:start}@media(max-width:800px){.pgrid{grid-template-columns:1fr}}.cat{font-size:1.15rem;line-height:1.75;white-space:pre-wrap;margin:.3rem 0}
+.tayang .top,.tayang .hero,.tayang footer{display:none!important}.tayang .wrap{max-width:none;padding:0;margin:0}body.tayang::before{display:none}.tayang .sw{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none}
+.bg svg{width:100%;height:auto;display:block}.node .nmx{margin:.4rem 0;font-weight:600}`;
 document.head.insertAdjacentHTML("beforeend","<style>"+SCH_CSS+"</style>");
 const IB="Bidang Pembinaan Ibadah & Tahfidz",WD=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],TA="Tahun Ajaran 2026/2027";
 const TI=j=>FORM[IB].t.findIndex(t=>t.j===j),IBR=j=>rowsOf(IB,TI(j)),TD=()=>iso(new Date());
@@ -521,7 +554,7 @@ const JT=[["dhuha","Pendamping Dhuha","Jadwal Pendamping Dhuha",vDhuha],["khotib
 let jt="dhuha";
 function rJadwal(){const T=JT.find(x=>x[0]===jt)||JT[0],i=TI(T[2]);
   return `<div class="sec"><h2>Jadwal Ibadah</h2></div><div class="row" style="margin-bottom:.8rem">${JT.map(x=>`<button class="b ${x[0]===T[0]?"":"o"}" onclick="jt='${x[0]}';draw()">${x[1]}</button>`).join("")}</div>
-  <div class="card"><div class="row" style="margin-bottom:.8rem"><h3 class="grow" style="margin:0">${T[2]}</h3><button class="b o sm" onclick="cetakJ('${T[0]}')">Cetak / PDF</button><button class="b o sm" onclick="bagiJ('${T[0]}')">Bagikan WhatsApp</button>${T[0]==="dhuha"?`<button class="b o sm" onclick="bukaTab(IB,${TI("Tempat Dhuha")})">Tempat</button><button class="b o sm" onclick="bukaTab(IB,${TI("Ketentuan Dhuha")})">Ketentuan</button>`:T[0]==="khotib"?`<button class="b o sm" onclick="bukaTab(IB,${TI("Ketentuan Khotib")})">Ketentuan</button>`:""}<button class="b sm" onclick="bukaTab(IB,${i})">Isi / ubah</button></div>${T[3]()}</div>`}
+  <div class="card"><div class="row" style="margin-bottom:.8rem"><h3 class="grow" style="margin:0">${T[2]}</h3><button class="b o sm" onclick="cetakJ('${T[0]}')">Cetak / PDF</button><button class="b o sm" onclick="bagiJ('${T[0]}')">Bagikan WhatsApp</button>${T[0]==="dhuha"?`<button class="b o sm" onclick="bukaTab(IB,${TI("Tempat Dhuha")})">Tempat</button><button class="b o sm" onclick="bukaTab(IB,${TI("Ketentuan Dhuha")})">Ketentuan</button>`:T[0]==="khotib"?`<button class="b o sm" onclick="bukaTab(IB,${TI("Ketentuan Khotib")})">Ketentuan</button>`:""}<button class="b sm" onclick="bukaTab(IB,${i})">Isi / ubah</button></div>${T[3]()}</div>${jadwalLama()}`}
 function jadwalBeranda(){
   const td=TD(),w=new Date().getDay(),ok=w>=1&&w<=5,hari=ok?WD[w]:"Senin",R=IBR("Jadwal Pendamping Dhuha").filter(r=>r[0]===hari&&(r[2]||r[3]||r[4]));
   const kh=IBR("Jadwal Khotib & Muadzin").find(r=>r[0]>=td&&(r[1]||r[2])),im=IBR("Jadwal Imam & Kultum Putri").find(r=>r[0]>=td&&(r[1]||r[2]||r[3]));
@@ -631,9 +664,113 @@ function pptBagan(s,p,G){const Y=bagLay(),k=Math.min(12.4/1600,5.55/(Y.H-125)),x
     s.addShape("rect",{x:X(n.x),y:Yv(n.y),w:n.w*k,h:n.hh*k,fill:{color:hx(n.color)},line:{color:hx(n.color)}});
     s.addText([{text:n.tl.join(" "),options:{bold:true,fontSize:11,color:"FFFFFF",breakLine:!!n.sub}}].concat(n.sub?[{text:n.sub,options:{fontSize:8,color:"F3E3A5"}}]:[]),{x:X(n.x),y:Yv(n.y),w:n.w*k,h:n.hh*k,align:"center",valign:"middle",fontFace:"Calibri",margin:0});
     s.addText(n.ns.length?n.ns.join("\n"):"belum diisi",{x:X(n.x),y:Yv(n.y+n.hh),w:n.w*k,h:n.bh*k,align:"center",valign:"middle",fontSize:10,bold:!!n.ns.length,italic:!n.ns.length,color:n.ns.length?"12261D":"8A9A91",fontFace:"Calibri",margin:0})})}
+
+/* ---- Presentasi: slide + catatan pembicara ---- */
+const TAYANG=location.hash==="#tayang";
+const SLD=[
+{id:"buka",l:"title",big:"AIK Management",sub:"Sinergi Budaya Al-Islam dan Kemuhammadiyahan: ISMUBA, Tahsin-Tahfidz, dan Boarding",line:"Tim Kerja Al-Islam dan Kemuhammadiyahan · SD Muhammadiyah Al Mujahidin · 2027",
+ n:"Assalamu'alaikum warahmatullahi wabarakatuh.\n\nSelamat siang Bapak/Ibu semua. Terima kasih atas waktu dan kesempatan yang diberikan kepada kami. Bapak Kepala Sekolah, Ustadz Joko Kiswanto, serta seluruh Bapak/Ibu guru dan karyawan SD Muhammadiyah Al Mujahidin yang saya hormati.\n\nPada kesempatan siang ini, izinkan saya memaparkan konsep sinergi penguatan Budaya Al-Islam dan Kemuhammadiyahan (AIK) di sekolah kita."},
+{id:"pilar",l:"cards",t:"Amanah dan tiga pilar",cards:[{h:"ISMUBA",s:"Koordinator: Pak Albert",b:"Pembelajaran, perangkat ajar, dan asesmen ISMUBA"},{h:"Tahsin dan Tahfidz",s:"Koordinator: Pak Eros",b:"Pembiasaan ibadah, BTQ, dan tahfidz"},{h:"Boarding",s:"Koordinator: Bu Anis",b:"Boarding dan Madrasah Diniyah"}],foot:"Tiga penanggung jawab utama yang paling memahami bidangnya.",
+ n:"Bapak/Ibu sekalian, perlu saya sampaikan di awal. Terkait amanah yang diberikan oleh Bapak Kepala Sekolah kepada saya sebagai Ketua Tim Kerja AIK, izinkan saya meluruskan posisi dan peran saya di sini.\n\nDi sekolah kita, urusan Ismuba koordinatornya tetap Pak Albert. Urusan Tahsin dan Tahfidz koordinatornya tetap Pak Eros. Dan urusan Boarding koordinatornya tetap Bu Anis. Beliau bertiga adalah penanggung jawab utama yang sudah sangat memahami teknis dan dinamika di bidangnya masing-masing."},
+{id:"posisi",l:"cards",t:"Lalu, di mana posisi saya?",cards:[{h:"Bukan mengambil alih",b:"Para koordinator tetap memegang tanggung jawab utama"},{h:"Bukan mengatur teknis",b:"Beliau bertiga yang paling memahami bidangnya"},{h:"Peran saya",b:"Wasit, penengah, atau penyedia jembatan"}],foot:"Menyediakan wadah agar semuanya berjalan seirama.",
+ n:"Lalu, di mana posisi saya? Saya di sini bukan untuk mengambil alih, bukan pula untuk mengatur-atur teknis beliau bertiga.\n\nSaya hanya bertindak sebagai \"wasit\", penengah, atau hanya penyedia jembatan."},
+{id:"mengapa",l:"list",t:"Mengapa perlu menyatukan langkah?",items:["Program sudah berjalan dengan baik","Namun terkesan jalan sendiri-sendiri","Jadwal antar bidang bisa tumpang tindih","Data terpisah-pisah"],
+ n:"Selama ini, program Ismuba, Tahsin-Tahfidz, dan Boarding sudah berjalan dengan baik.\n\nNamun, agar tidak terkesan jalan sendiri-sendiri, tumpang tindih jadwal, atau terpisah-pisah datanya, kita perlu menyatukan langkah."},
+{id:"wadah",l:"diagram",t:"AIK Management: wadah perkumpulan",left:["ISMUBA","Tahsin dan Tahfidz","Boarding"],right:{h:"AIK Management",b:"Wadah perkumpulan dan ruang temu, dalam satu irama Budaya AIK"},foot:"Dipertemukan dan disinkronkan, bukan diambil alih.",
+ n:"Nah, AIK Management ini hadir sebagai \"wadah perkumpulan\" atau ruang temu antara tiga pilar besar tersebut, yaitu Ismuba, Tahsin-Tahfidz, dan Boarding, supaya semuanya sinkron dalam satu irama Budaya AIK sekolah kita."},
+{id:"praktik",l:"diagram",t:"Dari teori ke praktik",left:["Pelajaran ISMUBA di kelas","Pendidikan Al-Qur'an di kelas"],right:{h:"Budaya AIK",b:"Ruang praktik dan pengamalan dalam pembiasaan sehari-hari di sekolah"},foot:"Kelas memberi bekal ilmu dan teori; Budaya AIK adalah praktiknya.",
+ n:"Bapak/Ibu sekalian, perlu kita pahami bersama: jika pelajaran Ismuba dan pendidikan Al-Qur'an di kelas memberikan bekal ilmu dan teorinya, maka Budaya AIK ini adalah ruang praktik dan pengamalannya dalam pembiasaan kehidupan sehari-hari di sekolah."},
+{id:"wujud",l:"cards",t:"Wujud Budaya AIK",cards:[{h:"Ibadah harian",b:"Wudhu dan shalat, baik gerakan maupun bacaannya"},{h:"Syiar keislaman",b:"Peringatan Hari-Hari Besar Islam (PHBI) dan bakti sosial, nantinya menggandeng Lazismu"},{h:"Kemuhammadiyahan",b:"Pengkaderan melalui Hizbul Wathan (HW), IPM Kids, dan kegiatan sejenisnya"}],foot:"Pembudayaan nilai-nilai Al-Islam dan Kemuhammadiyahan secara menyeluruh.",
+ n:"Wujudnya adalah pembudayaan nilai-nilai Al-Islam dan Kemuhammadiyahan secara menyeluruh.\n\nMulai dari ibadah harian seperti wudhu dan shalat, baik gerakan maupun bacaannya. Kemudian kegiatan syiar keislaman seperti peringatan Hari-Hari Besar Islam atau PHBI, dan bakti sosial yang nantinya menggandeng Lazismu. Hingga penguatan Kemuhammadiyahan melalui pengkaderan seperti Hizbul Wathan (HW), IPM Kids, dan kegiatan sejenisnya."},
+{id:"wudhu",l:"cards",t:"Langkah awal: wudhu dan shalat",cards:[{h:"Benar wudhunya",b:"Siswa dibimbing agar tata cara wudhunya benar"},{h:"Benar shalatnya",b:"Siswa dibimbing agar tata cara shalatnya benar"},{h:"Keteladanan",b:"Diawali dari kita: Bapak/Ibu guru dan karyawan"}],foot:"Langkah awal yang paling mendasar.",
+ n:"Dan sebagai langkah awal yang paling mendasar, kita mulai dengan membenahi tata cara wudhu dan shalat kita.\n\nKita berikhtiar semaksimal mungkin bagaimana siswa-siswi kita benar wudhunya dan benar shalatnya. Tentu saja, keteladanan itu diawali dari kita semua, Bapak/Ibu guru dan karyawan."},
+{id:"tarjih",l:"cards",t:"Seragam menurut Tarjih Muhammadiyah",cards:[{h:"Video tutorial",b:"Wudhu dan shalat, lengkap dengan gerakan dan bacaan"},{h:"Pilihan bacaan",b:"HPT memuat beberapa pilihan yang sama-sama sah"},{h:"Diseragamkan",b:"Satu pilihan dipakai di sekolah, termasuk cara waqaf"},{h:"Anak tidak bingung",b:"Anak punya pegangan yang kuat"}],foot:"Di luar sekolah, pilihan HPT yang lain tetap dihormati.",
+ n:"Maka dari itu, sudah kita siapkan video tutorial wudhu dan shalat, lengkap beserta gerakan dan bacaannya, yang seirama dan seragam menurut Tarjih Muhammadiyah.\n\nKita tahu bersama, di dalam Himpunan Putusan Tarjih (HPT) Muhammadiyah pun terdapat beberapa pilihan bacaan yang sama-sama sah dan dibolehkan. Namun, karena ini adalah konteks pendidikan anak, kita ambil salah satu bacaan untuk kita gunakan dan seragamkan di sekolah, termasuk cara waqaf atau pemenggalan bacaannya di mana.\n\nWalaupun di luar sekolah nanti Bapak/Ibu mantap menggunakan pilihan HPT yang lain, di lingkungan pendidikan anak-anak kita di sekolah, kita seragamkan terlebih dahulu agar anak tidak bingung dan punya pegangan yang kuat."},
+{id:"digital",l:"steps",t:"Ruang kerja digital bersama",steps:[{h:"Buka",b:"Buka tautan, pilih nama dan bidang"},{h:"Rencanakan",b:"Susun program bersama"},{h:"Catat",b:"Hasil rapat dan tindak lanjut"},{h:"Atur",b:"Jadwal imam, adzan, dan kultum terpadu"}],
+ n:"Supaya sinkronisasi program dan budaya ini tidak berhenti pada saat rapat saja, kami menyiapkan satu ruang kerja digital bersama yang sangat praktis.\n\nNantinya, teman-teman kami di Tim Kerja AIK cukup buka tautannya, pilih nama dan bidangnya, lalu teman-teman tim bisa merencanakan program bersama, mencatat hasil rapat dan tindak lanjut, serta mengatur jadwal harian seperti imam, adzan, dan kultum secara terpadu."},
+{id:"menu",l:"tiles",t:"Menu utama aplikasi",tiles:[["Divisi","Tugas dan formulir"],["Struktur","Bagan unduh PNG/PDF"],["Program","Rencana kegiatan"],["Kalender","Semua kegiatan"],["Jadwal","Dhuha, khotib, kultum"],["Masukan","Saran warga sekolah"],["Rapat","Notulensi dan tindak lanjut"],["Laporan","Pantau dan unduh"]],
+ n:"Berikut gambaran menu utama dalam ruang kerja tersebut.\n\nDivisi berisi panduan tugas dan formulir tiap bidang. Struktur menampilkan bagan organisasi yang bisa diunduh. Program untuk rencana kegiatan. Kalender untuk melihat semua kegiatan dalam satu bulan. Jadwal untuk Dhuha, khotib, dan kultum. Masukan untuk saran dari warga sekolah. Rapat untuk notulensi dan tindak lanjut. Dan Laporan untuk memantau serta mengunduh hasilnya."},
+{id:"bagan",l:"bagan",t:"Struktur organisasi",
+ n:"Ini struktur organisasinya.\n\nDi puncak ada Kepala Sekolah sebagai pembina dan penanggung jawab. Kemudian Ketua dan Wakil Ketua, Sekretaris, Bendahara, dan lima bidang.\n\nNama-nama pengurus dapat diperbarui kapan saja, dan bagan ini bisa diunduh sebagai gambar maupun PDF."},
+{id:"stat",l:"stats",t:"Perkembangan hingga hari ini",
+ n:"Aplikasi ini baru kita mulai, dan beberapa bidang sudah mulai mengisi. Angka di layar ini diambil langsung dari aplikasi, jadi selalu mutakhir: jumlah program yang sudah masuk, yang sudah divalidasi, bidang yang sudah mengisi, dan masukan yang sudah kita terima.\n\nTentu masih banyak yang perlu kita lengkapi bersama, dan datanya akan terus bertambah."},
+{id:"masukan",l:"cards",t:"Ruang terbuka untuk ide dan masukan",cards:[{h:"Menu khusus",b:"Ide, gagasan, dan masukan dari seluruh guru dan karyawan"},{h:"Boleh anonim",b:"Nama tidak dicatat otomatis oleh aplikasi"},{h:"Jika sungkan",b:"Sampaikan lewat menu, tidak harus secara langsung"}],foot:"Nama hanya tampil jika pengirim menuliskannya sendiri.",
+ n:"Sementara itu, bagi seluruh Bapak/Ibu guru dan karyawan, aplikasi ini juga menyediakan ruang terbuka untuk menampung ide, gagasan, serta masukan.\n\nNanti kita sediakan satu menu khusus kalau Ustadz/Ustadzah sekalian mau memberikan masukan kepada kami. Misalnya kalau sungkan, malu, atau tidak memungkinkan menyampaikan secara langsung, bisa lewat menu tersebut.\n\nAplikasi tidak mencatat nama pengirim secara otomatis. Nama hanya tampil kalau Bapak/Ibu sendiri yang menuliskannya. Jadi insyaAllah data privasi Ustadz/Ustadzah aman, tidak akan konangan, atau ketahuan, siapa yang mengusulkan, kecuali memang yang bersangkutan membubuhkan identitasnya di situ."},
+{id:"tutup",l:"closing",big:"Mari kita kawal bersama",sub:"Islam Berkemajuan · AIK SDAM",line:"Bismillahirrahmanirrahim · Wassalamu'alaikum warahmatullahi wabarakatuh",
+ n:"Ini semua kita lakukan dalam rangka ikhtiar bersama untuk kemajuan Budaya AIK di SD Muhammadiyah Al Mujahidin.\n\nMari kita kawal bersama, bismillahirrahmanirrahim.\n\nTerima kasih. Wassalamu'alaikum warahmatullahi wabarakatuh."}];
+const SC8=["#0B4F3A","#1B6E8C","#8A3B2E","#B8861B","#5B3F8C","#2E7D6B","#3D5A80","#6B7A1F"];
+let pi2=0,pt0=0;
+const notes=i=>{const d=D.pengumuman.find(x=>x.id==="catatan-presentasi");return(d&&d["n_"+SLD[i].id])||SLD[i].n};
+function liveStats(){const P=D.programs;return[[P.length,"Program masuk"],[P.filter(p=>p.status==="Divalidasi").length,"Sudah divalidasi"],[BIDANG.filter(b=>P.some(p=>p.bidang===b)).length+"/"+BIDANG.length,"Bidang sudah mengisi"],[D.masukan.length,"Masukan diterima"]]}
+function slHTML(sl,i){
+  const N=SLD.length,ft=`<div class="foot">AIK Management · SD Muhammadiyah Al Mujahidin</div><div class="pg">${i+1} / ${N}</div>`,hd=`<h2>${esc(sl.t||"")}</h2><div class="bar"></div>`;let b="";
+  if(sl.l==="title")b=`<div class="sl mid"><div class="ar2">بسم الله الرحمن الرحيم</div><h1>${esc(sl.big)}</h1><div class="bar"></div><div class="sub">${esc(sl.sub)}</div><div class="ln">${esc(sl.line)}</div></div>`;
+  else if(sl.l==="closing")b=`<div class="sl mid"><h1>${esc(sl.big)}</h1><div class="bar"></div><div class="sub">${esc(sl.sub)}</div><div class="ln">${esc(sl.line)}</div></div>`;
+  else if(sl.l==="cards")b=`<div class="sl">${hd}<div class="cols">${sl.cards.map(c=>`<div class="cd"><b class="t">${esc(c.h)}</b>${c.s?`<div class="cs">${esc(c.s)}</div>`:""}<div>${esc(c.b)}</div></div>`).join("")}</div>${sl.foot?`<div class="fl">${esc(sl.foot)}</div>`:""}</div>${ft}`;
+  else if(sl.l==="list")b=`<div class="sl">${hd}<ul>${sl.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>${ft}`;
+  else if(sl.l==="diagram")b=`<div class="sl">${hd}<div class="dg"><div class="dl">${sl.left.map(x=>`<div class="ch">${esc(x)}</div>`).join("")}</div><div class="arw">➜</div><div class="big"><b>${esc(sl.right.h)}</b>${esc(sl.right.b)}</div></div><div class="fl">${esc(sl.foot)}</div></div>${ft}`;
+  else if(sl.l==="steps")b=`<div class="sl">${hd}<div class="cols">${sl.steps.map((c,k)=>`<div class="cd"><span class="num2">${k+1}</span><b class="t">${esc(c.h)}</b><div>${esc(c.b)}</div></div>`).join("")}</div></div>${ft}`;
+  else if(sl.l==="tiles")b=`<div class="sl">${hd}<div class="tg4">${sl.tiles.map((t,k)=>`<div class="tl" style="background:${SC8[k%8]}"><span>${esc(t[0])}<small>${esc(t[1])}</small></span></div>`).join("")}</div></div>${ft}`;
+  else if(sl.l==="stats")b=`<div class="sl">${hd}<div class="tg4">${liveStats().map((t,k)=>`<div class="tl" style="background:${SC8[k+1]}"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div>`).join("")}</div></div>${ft}`;
+  else if(sl.l==="quote")b=`<div class="sl">${hd}<div class="qt">${esc(sl.big)}</div><ul>${sl.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>${ft}`;
+  else if(sl.l==="bagan")b=`<div class="sl wh">${bagan()}</div>`;
+  return b}
+const stage=i=>`<div class="stage">${slHTML(SLD[i],i)}</div>`;
+function fit(){document.querySelectorAll(".sw").forEach(e=>{const st=e.firstElementChild;if(!st)return;const w=e.clientWidth,h=e.clientHeight,k=TAYANG?Math.min(w/1280,h/720):w/1280;
+  st.style.transform="scale("+k+")";st.style.left=((w-1280*k)/2)+"px";st.style.top=(TAYANG?(h-720*k)/2:0)+"px"})}
+addEventListener("resize",fit);
+function drawTayang(){$("v").innerHTML=`<div class="sw">${stage(pi2)}</div>`;fit()}
+function pgo(k){pi2=Math.max(0,Math.min(SLD.length-1,k));if(!pt0)pt0=Date.now();localStorage.setItem("aikSlide",JSON.stringify({i:pi2,t:Date.now()}));draw()}
+addEventListener("storage",e=>{if(e.key!=="aikSlide"||!e.newValue)return;try{pi2=JSON.parse(e.newValue).i||0}catch(x){return}draw()});
+addEventListener("keydown",e=>{if(!(TAYANG||tabNow==="presentasi")||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"")||document.querySelector("dialog[open]"))return;
+  if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();pgo(pi2+1)}if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();pgo(pi2-1)}});
+setInterval(()=>{const e=document.getElementById("ptm");if(e&&pt0){const s=Math.floor((Date.now()-pt0)/1000);e.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}},1000);
+function rPresentasi(){const N=SLD.length,i=pi2,nx=Math.min(i+1,N-1);
+  return `<div class="sec"><h2>Presentasi</h2></div>
+  <div class="card"><div class="row"><button class="b" onclick="bukaTayang()">Buka layar penonton</button><button class="b gold" onclick="unduhDeck()">Unduh PPT + catatan</button><button class="b o" onclick="unduhCatatan()">Unduh narasi (teks)</button></div>
+  <p class="muted" style="margin:.7rem 0 0"><b>Cara memakai:</b> klik <b>Buka layar penonton</b>, seret jendela baru ke layar proyektor, lalu tekan F11 untuk layar penuh. Ganti slide dari halaman ini (tombol atau panah keyboard). <b>Catatan di bawah hanya terlihat oleh Anda</b>, tidak tampil di layar penonton.</p></div>
+  <div class="pgrid"><div><div class="sw">${stage(i)}</div><div class="row" style="margin:.6rem 0"><button class="b" onclick="pgo(${i-1})">‹ Sebelumnya</button><button class="b" onclick="pgo(${i+1})">Berikutnya ›</button><b class="grow" style="text-align:center">Slide ${i+1} / ${N}</b><span class="tag">Waktu: <b id="ptm">${pt0?"…":"00:00"}</b></span><button class="b o sm" onclick="pt0=Date.now()">Mulai ulang</button></div></div>
+  <div><b class="muted">Slide berikutnya</b><div class="sw" style="margin-top:.3rem">${stage(nx)}</div></div></div>
+  <div class="card"><div class="row"><h3 class="grow" style="margin:0">Catatan pembicara · slide ${i+1}</h3><button class="b o sm" onclick="ubahCat()">Ubah catatan</button></div><p class="cat">${esc(notes(i))}</p></div>
+  <div class="card"><b class="muted">Loncat ke slide</b><div class="row" style="margin-top:.4rem">${SLD.map((s,k)=>`<button class="b ${k===i?"":"o"} sm" title="${esc(s.t||s.big)}" onclick="pgo(${k})">${k+1}</button>`).join("")}</div></div>`}
+function bukaTayang(){localStorage.setItem("aikSlide",JSON.stringify({i:pi2,t:Date.now()}));window.open(location.href.split("#")[0]+"#tayang","aikTayang","width=1280,height=720")}
+function ubahCat(){$("catJ").textContent="Catatan pembicara · slide "+(pi2+1);$("catT").value=notes(pi2);$("dCat").showModal()}
+function simpanCat(){db.collection("pengumuman").doc("catatan-presentasi").set({["n_"+SLD[pi2].id]:$("catT").value},{merge:true}).then(()=>$("dCat").close()).catch(err)}
+function resetCat(){if(!confirm("Kembalikan catatan slide ini ke narasi bawaan?"))return;db.collection("pengumuman").doc("catatan-presentasi").set({["n_"+SLD[pi2].id]:firebase.firestore.FieldValue.delete()},{merge:true}).then(()=>$("dCat").close()).catch(err)}
+function unduhCatatan(){const t="NARASI PRESENTASI AIK MANAGEMENT\n\n"+SLD.map((s,i)=>"SLIDE "+(i+1)+": "+(s.t||s.big)+"\n"+notes(i)).join("\n\n----------------------------------------\n\n")+"\n";
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/plain"}));a.download="Narasi-Presentasi-AIK.txt";a.click()}
+function deckBuild(p){
+  p.layout="LAYOUT_WIDE";const G="0B4F3A",GO="C8A24A",Y="E8C766",FN="Calibri",CS=SC8.map(c=>c.replace("#","")),N=SLD.length;
+  const T=(s,t,o)=>s.addText(t,{fontFace:FN,color:"FFFFFF",...o}),card=(s,x,y,w,h)=>s.addShape("roundRect",{x,y,w,h,fill:{color:"FFFFFF",transparency:86},line:{color:"4A8A72",width:1},rectRadius:.12}),rect=(s,x,y,w,h,c)=>s.addShape("rect",{x,y,w,h,fill:{color:c},line:{color:c}});
+  SLD.forEach((sl,i)=>{const s=p.addSlide();s.background={color:sl.l==="bagan"?"FFFFFF":G};
+    const hd=()=>{T(s,sl.t,{x:.7,y:.4,w:11.9,h:.9,fontSize:34,bold:true,valign:"middle",color:sl.l==="bagan"?G:"FFFFFF"});rect(s,.7,1.3,1.2,.07,GO)};
+    const ft=()=>{T(s,"AIK Management · SD Muhammadiyah Al Mujahidin",{x:.7,y:7.05,w:8,h:.3,fontSize:11,color:"B7D3C6"});T(s,(i+1)+" / "+N,{x:11.6,y:7.05,w:1.1,h:.3,fontSize:11,color:"B7D3C6",align:"right"})};
+    if(sl.l==="title"||sl.l==="closing"){if(sl.l==="title")T(s,"بسم الله الرحمن الرحيم",{x:.8,y:1.1,w:11.5,h:.8,fontSize:30,bold:true,color:Y});
+      T(s,sl.big,{x:.8,y:1.9,w:11.5,h:1.4,fontSize:56,bold:true});rect(s,.8,3.4,1.6,.07,GO);T(s,sl.sub,{x:.8,y:3.65,w:11.5,h:.9,fontSize:26,color:Y});T(s,sl.line,{x:.8,y:4.7,w:11.5,h:.6,fontSize:16,color:"DDEBE2"})}
+    else if(sl.l==="cards"||sl.l==="steps"){hd();const A=sl.cards||sl.steps,n=A.length,w=(11.9-(n-1)*.3)/n;
+      A.forEach((c,k)=>{const x=.7+k*(w+.3);card(s,x,1.7,w,3.9);let y=1.9;
+        if(sl.l==="steps"){s.addShape("ellipse",{x:x+.25,y:1.9,w:.55,h:.55,fill:{color:GO},line:{color:GO}});T(s,String(k+1),{x:x+.25,y:1.9,w:.55,h:.55,fontSize:18,bold:true,color:"2A2008",align:"center",valign:"middle"});y=2.55}
+        T(s,c.h,{x:x+.25,y,w:w-.5,h:.6,fontSize:22,bold:true,color:Y,valign:"top"});let yy=y+.65;if(c.s){T(s,c.s,{x:x+.25,y:yy,w:w-.5,h:.45,fontSize:16,bold:true,valign:"top"});yy+=.5}
+        T(s,c.b,{x:x+.25,y:yy,w:w-.5,h:3.4-(yy-1.7),fontSize:16,valign:"top"})});
+      if(sl.foot)T(s,sl.foot,{x:.7,y:5.95,w:11.9,h:.7,fontSize:20,italic:true,color:"F3E3A5"});ft()}
+    else if(sl.l==="list"||sl.l==="quote"){hd();let y=1.7;if(sl.l==="quote"){T(s,sl.big,{x:.7,y:1.6,w:11.9,h:1.2,fontSize:34,bold:true,color:"F3E3A5"});y=3.0}
+      T(s,sl.items.map(x=>({text:x,options:{bullet:true,breakLine:true}})),{x:.9,y,w:11.5,h:4.2,fontSize:24,valign:"top",paraSpaceAfter:12});ft()}
+    else if(sl.l==="diagram"){hd();sl.left.forEach((x,k)=>{card(s,.7,1.7+k*1.25,4.2,1.05);T(s,x,{x:.9,y:1.7+k*1.25,w:3.8,h:1.05,fontSize:22,bold:true,valign:"middle"})});
+      T(s,"➜",{x:5.0,y:2.9,w:1.2,h:1.2,fontSize:48,color:Y,align:"center",valign:"middle"});s.addShape("roundRect",{x:6.4,y:1.7,w:6.2,h:3.55,fill:{color:Y},line:{color:Y},rectRadius:.15});
+      T(s,[{text:sl.right.h,options:{fontSize:34,bold:true,color:"2A2008",breakLine:true}},{text:sl.right.b,options:{fontSize:20,color:"2A2008"}}],{x:6.7,y:1.9,w:5.6,h:3.15,valign:"middle"});
+      T(s,sl.foot,{x:.7,y:5.6,w:11.9,h:.7,fontSize:20,italic:true,color:"F3E3A5"});ft()}
+    else if(sl.l==="tiles"||sl.l==="stats"){hd();const A=sl.l==="tiles"?sl.tiles:liveStats();
+      A.forEach((t,k)=>{const cols=4,w=2.8,h=sl.l==="tiles"?2.2:2.6,x=.7+(k%cols)*(w+.23),y=1.75+Math.floor(k/cols)*(h+.23);rect(s,x,y,w,h,CS[(sl.l==="stats"?k+1:k)%8]);
+        if(sl.l==="tiles")T(s,[{text:t[0],options:{fontSize:22,bold:true,breakLine:true}},{text:t[1],options:{fontSize:13,color:"E6F0EA"}}],{x:x+.15,y:y+.1,w:w-.3,h:h-.2,valign:"bottom"});
+        else T(s,[{text:String(t[0]),options:{fontSize:44,bold:true,breakLine:true}},{text:t[1],options:{fontSize:16}}],{x:x+.2,y:y+.1,w:w-.4,h:h-.2,valign:"bottom"})});ft()}
+    else if(sl.l==="bagan"){hd();pptBagan(s,p,G)}
+    s.addNotes(notes(i))})}
+function unduhDeck(){const p=new PptxGenJS();deckBuild(p);p.writeFile({fileName:"Presentasi-AIK-Management.pptx"})}
+
 /* ---- Mulai ---- */
 try{prof=JSON.parse(localStorage.getItem("aikMe"))}catch(e){}
 if(location.hash==="#masukan"){tabNow="masukan";if(!prof)prof={nama:"Tamu",bidang:"Guru / Tamu"}}
+if(TAYANG){tabNow="presentasi";prof={nama:"Penonton",bidang:"Guru / Tamu"};document.body.classList.add("tayang");try{pi2=JSON.parse(localStorage.getItem("aikSlide")).i||0}catch(e){}}
 prof?pasang():(draw(),gantiMe());
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
