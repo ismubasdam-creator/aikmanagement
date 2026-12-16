@@ -153,6 +153,7 @@ const col=b=>C[Math.max(0,JAB.indexOf(b))%C.length],SH=b=>b.replace(/^Bidang /,"
 const STATP=["Draf","Diajukan","Perlu revisi","Divalidasi"],STAT=["Usulan","Dibahas","Disetujui","Ditolak"];
 firebase.initializeApp(CFG);const db=firebase.firestore();
 const $=id=>document.getElementById(id);
+const KS="Joko Kiswanto, S.Pd.I., M.Pd.",tcN=n=>{n=String(n||"").trim();return n&&n===n.toUpperCase()&&/[A-Z]/.test(n)?n.toLowerCase().replace(/(^|[\s.'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):n};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rp=n=>"Rp "+(+n||0).toLocaleString("id-ID");
 const fd=d=>d?new Date(d).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"-";
@@ -175,7 +176,7 @@ const PG=[["beranda","Beranda"],["divisi","Divisi"],["struktur","Struktur"],["pr
 $("menu").innerHTML=PG.map(([k,v])=>`<button data-t="${k}" onclick="tab('${k}')">${v}</button>`).join("");
 Object.keys(D).forEach(c=>db.collection(c).onSnapshot(s=>{D[c]=s.docs.map(d=>({id:d.id,...d.data()}));
   if(c==="jadwal")D[c].sort((a,b)=>a.tgl>b.tgl?1:-1);if(c==="masukan")D[c].sort((a,b)=>(b.ts||0)-(a.ts||0));if(c==="notulen")D[c].sort((a,b)=>a.tgl<b.tgl?1:-1);
-  if(c==="struktur"){S={};AN={};D[c].forEach(x=>{S[x.jab]=x.nama;AN[x.jab]=x.anggota&&x.anggota.length?x.anggota:(x.nama?[x.nama]:[])})}draw()},err));
+  if(c==="struktur"){S={};AN={};D[c].forEach(x=>{const L=(x.anggota&&x.anggota.length?x.anggota:(x.nama?[x.nama]:[])).map(tcN);AN[x.jab]=L;S[x.jab]=L.join(" & ")});if(!(AN["Kepala Sekolah"]||[]).length){S["Kepala Sekolah"]=KS;AN["Kepala Sekolah"]=[KS]}}draw()},err));
 function tab(t){tabNow=t;if(t==="divisi")localStorage.setItem("aikRead","1");scrollTo(0,0);draw()}
 function draw(){
   try{rebuildSLD()}catch(e){}
@@ -592,7 +593,7 @@ function jadwalBeranda(){
 const PRC=":root{--g:#0B4F3A;--line:#C9D6CE;--mut:#587064;--gold:#C8A24A}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Inter,'Segoe UI',Arial,sans-serif;margin:16px;color:#12261D}@page{size:A4 landscape;margin:10mm}.pb{page-break-before:always}h3{color:#0B4F3A;margin:14px 0 6px}.sch{font-size:11px}.sch td,.sch th{padding:2px 8px}.sch .tg{min-width:21px;height:21px;font-size:10px}.fase{min-width:52px;padding:0 .4rem;font-size:9.5px}.kop{padding:7px 14px;margin-bottom:8px}.kop b{font-size:17px}.kop span{font-size:11px}.nm{font-size:10px;padding:0 .3rem;margin:0 .2rem 0 0}svg{max-width:100%;max-height:176mm;height:auto;display:block;margin:0 auto}.ketn{font-size:10.5px;margin-top:6px;padding:4px 10px}.tmp{margin:6px 0}.tmp div{padding:2px 8px}";
 function printDoc(title,body){const w=window.open("","_blank");w.document.write(`<title>${esc(title)}</title><style>${SCH_CSS}${PRC}</style><body>${body}</body>`);w.document.close();setTimeout(()=>w.print(),500)}
 const kop=(t,s)=>`<div class="kop"><b>${t}</b><span>${s}</span></div>`;
-const TTD=()=>`<table style="width:100%;margin-top:30px;text-align:center"><tr><td>Mengetahui,<br>Kepala Sekolah<br><br><br><br>(..................)</td><td>Wonosari, ........ 2027<br>Ketua Tim AIK<br><br><br><br>(${esc(S["Ketua"]||"..................")})</td></tr></table>`;
+const TTD=()=>`<table style="width:100%;margin-top:30px;text-align:center"><tr><td>Mengetahui,<br>Kepala Sekolah<br><br><br><br>(${esc(S["Kepala Sekolah"]||KS)})</td><td>Wonosari, ........ 2027<br>Ketua Tim AIK<br><br><br><br>(${esc(S["Ketua"]||"..................")})</td></tr></table>`;
 const JJ={dhuha:["JADWAL PENDAMPING SALAT DHUHA",vDhuha],khotib:["JADWAL KHOTIB DAN MUADZIN SALAT JUMAT",vKhotib],imam:["JADWAL IMAM DAN KULTUM SALAT DZUHUR PUTRI",vImam]};
 function cetakJ(k){const J=JJ[k];printDoc(J[0],kop(J[0],"SD Muhammadiyah Al Mujahidin · "+TA)+J[1](true)+TTD())}
 function bagiJ(k){const td=TD();let t="";
